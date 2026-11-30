@@ -1,0 +1,25 @@
+import type { Metadata, Viewport } from 'next';
+import { CartProvider } from '@/lib/cart';
+import '@fontsource-variable/bodoni-moda/opsz.css';
+import '@fontsource-variable/bodoni-moda/opsz-italic.css';
+import '@fontsource-variable/jost';
+import './globals.css';
+
+export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+  title: { default: 'Ericka — Belleza, hogar y estilo de vida', template: '%s | Ericka' },
+  description: 'Belleza, hogar y estilo de vida. Compartiendo momentos reales.',
+  openGraph: { locale: 'es_GT', type: 'website' },
+};
+
+export const viewport: Viewport = { themeColor: '#f6e7e5' };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="es">
+      <body>
+        <CartProvider>{children}</CartProvider>
+      </body>
+    </html>
+  );
+}
