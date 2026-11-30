@@ -36,6 +36,8 @@ export interface SiteSettings {
   /** Cifras de la sección "Sobre mí" en inicio. Solo datos reales; vacías = no se muestran. */
   highlights: { stat1Value: string; stat1Label: string; stat2Value: string; stat2Label: string; stat3Value: string; stat3Label: string };
   /** Testimonios reales (hasta 3). Vacíos = la sección no aparece. */
+  /** Publicaciones de Instagram elegidas a mano (una URL por línea). */
+  instagram: { posts: string };
   testimonials: { t1Name: string; t1Text: string; t1Photo: string; t2Name: string; t2Text: string; t2Photo: string; t3Name: string; t3Text: string; t3Photo: string };
 }
 
@@ -57,6 +59,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   collab: { intro: '' },
   mediakit: { url: '', note: '' },
   highlights: { stat1Value: '', stat1Label: '', stat2Value: '', stat2Label: '', stat3Value: '', stat3Label: '' },
+  instagram: { posts: '' },
   testimonials: { t1Name: '', t1Text: '', t1Photo: '', t2Name: '', t2Text: '', t2Photo: '', t3Name: '', t3Text: '', t3Photo: '' },
 };
 
@@ -90,3 +93,4 @@ export function mergeSettings(rows: { key: string; value: unknown }[] | null | u
   c.shippingMode = c.shippingMode === 'por_producto' ? 'por_producto' : 'por_pedido';
   return out;
 }
+
