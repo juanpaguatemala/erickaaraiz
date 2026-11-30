@@ -4,6 +4,9 @@ import { DEFAULT_PRICING, type PricingConfig } from './pricing';
 export interface SiteSettings {
   site: {
     brandName: string;
+    logoSubtitle: string;
+    heroTitle: string;
+    heroScript: string;
     tagline: string;
     heroImage: string;
     welcomeTitle: string;
@@ -30,12 +33,19 @@ export interface SiteSettings {
   commerce: PricingConfig;
   collab: { intro: string };
   mediakit: { url: string; note: string };
+  /** Cifras de la sección "Sobre mí" en inicio. Solo datos reales; vacías = no se muestran. */
+  highlights: { stat1Value: string; stat1Label: string; stat2Value: string; stat2Label: string; stat3Value: string; stat3Label: string };
+  /** Testimonios reales (hasta 3). Vacíos = la sección no aparece. */
+  testimonials: { t1Name: string; t1Text: string; t1Photo: string; t2Name: string; t2Text: string; t2Photo: string; t3Name: string; t3Text: string; t3Photo: string };
 }
 
 export const DEFAULT_SETTINGS: SiteSettings = {
   site: {
     brandName: 'Ericka',
-    tagline: 'Belleza, hogar y estilo de vida. Compartiendo momentos reales.',
+    logoSubtitle: 'Belleza · Hogar · Estilo de vida',
+    heroTitle: 'Belleza, hogar y',
+    heroScript: 'estilo de vida',
+    tagline: 'Compartiendo momentos reales.',
     heroImage: '',
     welcomeTitle: 'Bienvenida',
     welcomeText: '',
@@ -46,7 +56,21 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   commerce: DEFAULT_PRICING,
   collab: { intro: '' },
   mediakit: { url: '', note: '' },
+  highlights: { stat1Value: '', stat1Label: '', stat2Value: '', stat2Label: '', stat3Value: '', stat3Label: '' },
+  testimonials: { t1Name: '', t1Text: '', t1Photo: '', t2Name: '', t2Text: '', t2Photo: '', t3Name: '', t3Text: '', t3Photo: '' },
 };
+
+export function getHighlights(h: SiteSettings['highlights']) {
+  return ([1, 2, 3] as const)
+    .map((n) => ({ value: h[`stat${n}Value`].trim(), label: h[`stat${n}Label`].trim() }))
+    .filter((x) => x.value && x.label);
+}
+
+export function getTestimonials(t: SiteSettings['testimonials']) {
+  return ([1, 2, 3] as const)
+    .map((n) => ({ name: t[`t${n}Name`].trim(), text: t[`t${n}Text`].trim(), photo: t[`t${n}Photo`].trim() }))
+    .filter((x) => x.name && x.text);
+}
 
 export type SettingsKey = keyof SiteSettings;
 export const SETTINGS_KEYS = Object.keys(DEFAULT_SETTINGS) as SettingsKey[];

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { CartView } from '@/components/CartView';
+import { PageHero } from '@/components/PageHero';
 import { getSettings } from '@/lib/data';
 
 export const revalidate = 60;
@@ -8,9 +9,11 @@ export const metadata: Metadata = { title: 'Carrito de compras', robots: { index
 export default async function CartPage() {
   const { commerce } = await getSettings();
   return (
-    <div className="contenedor pt-10 md:pt-16">
-      <h1 className="mb-10 text-[clamp(40px,6vw,64px)] italic">Tu carrito</h1>
-      <CartView pricing={commerce} />
-    </div>
+    <>
+      <PageHero title="Tu" script="carrito" />
+      <div className="contenedor pt-10">
+        <CartView pricing={commerce} />
+      </div>
+    </>
   );
 }

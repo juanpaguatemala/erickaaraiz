@@ -10,7 +10,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2">
         Saltar al contenido
       </a>
-      <Header brandName={settings.site.brandName} social={settings.social} />
+      <Header brandName={settings.site.brandName} subtitle={settings.site.logoSubtitle} social={settings.social} />
       <main id="contenido">{children}</main>
       <Footer settings={settings} />
       <WhatsAppFloat number={settings.social.whatsapp} />

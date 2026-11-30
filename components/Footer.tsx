@@ -1,33 +1,40 @@
 import Link from 'next/link';
 import type { SiteSettings } from '@/lib/settings';
-import { SocialRow } from './SocialIcons';
+import { Logo } from './Header';
+import { socialLinks, Icon } from './SocialIcons';
 
 export function Footer({ settings }: { settings: SiteSettings }) {
+  const links = socialLinks(settings.social);
   return (
-    <footer className="mt-24 border-t border-beige-100 bg-beige-50">
-      <div className="contenedor grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
-        <div>
-          <p className="font-serif text-[30px] italic text-tinta-900">{settings.site.brandName}</p>
-          <p className="mt-2 max-w-sm text-tinta-700">{settings.site.tagline}</p>
-          <SocialRow social={settings.social} className="-ml-2 mt-4" />
+    <footer className="mt-24 bg-ciruela-700 text-rosa-100">
+      <div className="contenedor grid items-center gap-10 py-12 md:grid-cols-[auto_1fr_auto]">
+        <div className="md:border-r md:border-white/15 md:pr-10">
+          <Logo brandName={settings.site.brandName} subtitle={settings.site.logoSubtitle} light />
         </div>
         <nav aria-label="Pie de página">
-          <ul className="space-y-2 text-[15px]">
-            <li><Link className="hover:text-rosa-700" href="/sobre-mi">Sobre mí</Link></li>
-            <li><Link className="hover:text-rosa-700" href="/galeria">Galería</Link></li>
-            <li><Link className="hover:text-rosa-700" href="/colaboraciones">Trabajemos juntos</Link></li>
-            <li><Link className="hover:text-rosa-700" href="/tienda">Tienda</Link></li>
-            <li><Link className="hover:text-rosa-700" href="/contacto">Contacto</Link></li>
+          <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-[15px]">
+            <li><Link className="hover:text-white" href="/">Inicio</Link></li>
+            <li><Link className="hover:text-white" href="/sobre-mi">Sobre mí</Link></li>
+            <li><Link className="hover:text-white" href="/galeria">Galería</Link></li>
+            <li><Link className="hover:text-white" href="/colaboraciones">Colaboraciones</Link></li>
+            <li><Link className="hover:text-white" href="/tienda">Tienda</Link></li>
+            <li><Link className="hover:text-white" href="/contacto">Contacto</Link></li>
           </ul>
         </nav>
-        <div className="text-[15px] text-tinta-700">
-          <p>Precios en quetzales (GTQ).</p>
-          <p className="mt-1">Envíos a toda Guatemala.</p>
-          <p className="mt-1">Pagos seguros con Recurrente.</p>
-        </div>
+        {links.length > 0 && (
+          <ul className="flex justify-center gap-2">
+            {links.map((l) => (
+              <li key={l.key}>
+                <a href={l.href} target="_blank" rel="noopener noreferrer" aria-label={l.label} className="grid h-10 w-10 place-items-center rounded-full border border-white/20 text-white transition-colors hover:bg-white/10">
+                  <Icon name={l.key} className="h-[18px] w-[18px]" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-      <div className="border-t border-beige-100 py-5 text-center text-[13px] text-tinta-700/70">
-        © {new Date().getFullYear()} {settings.site.brandName}
+      <div className="border-t border-white/10 py-5 text-center text-[13px] text-rosa-200/80">
+        © {new Date().getFullYear()} {settings.site.brandName}. Precios en quetzales, envíos a toda Guatemala y pagos seguros con Recurrente.
       </div>
     </footer>
   );

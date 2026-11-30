@@ -5,26 +5,29 @@
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
   body {
-    @apply bg-white text-tinta-800 font-sans antialiased;
+    @apply bg-rosa-50 font-sans text-tinta-800 antialiased;
     font-size: 17px;
     line-height: 1.65;
   }
-  h1, h2, h3 { @apply font-serif text-tinta-900; font-weight: 500; line-height: 1.12; letter-spacing: -0.01em; }
-  :focus-visible { outline: 2px solid #b08f4f; outline-offset: 3px; border-radius: 4px; }
-  ::selection { background: #edd0cc; }
+  h1, h2, h3 { @apply font-serif text-ciruela-800; font-weight: 500; line-height: 1.15; }
+  h1, h2, h3, .font-serif { font-variant-numeric: lining-nums; }
+  :focus-visible { outline: 2px solid #a94f71; outline-offset: 3px; border-radius: 6px; }
+  ::selection { background: #f2d3dc; }
 }
 
 @layer components {
   .contenedor { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
   .texto { max-width: 68ch; }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-[15px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primario { @apply btn bg-rosa-600 text-white hover:bg-rosa-700; }
-  .btn-suave { @apply btn border border-rosa-200 bg-white text-rosa-700 hover:border-rosa-400 hover:bg-rosa-50; }
-  .campo { @apply w-full rounded-xl border border-beige-200 bg-white px-4 py-3 text-[16px] text-tinta-800 placeholder:text-tinta-700/40 focus:border-rosa-400 focus:outline-none focus:ring-2 focus:ring-rosa-100; }
+  .btn-primario { @apply btn bg-ciruela-700 text-white shadow-tarjeta hover:bg-ciruela-600; }
+  .btn-suave { @apply btn border border-rosa-200 bg-white text-ciruela-700 hover:border-rosa-400 hover:bg-rosa-50; }
+  .campo { @apply w-full rounded-xl border border-rosa-200 bg-white px-4 py-3 text-[16px] text-tinta-800 placeholder:text-tinta-700/40 focus:border-rosa-400 focus:outline-none focus:ring-2 focus:ring-rosa-100; }
   .etiqueta { @apply mb-1.5 block text-[15px] font-medium text-tinta-700; }
   .filete { @apply h-px w-16 bg-oro-400; }
-  /* Marco de arco: la firma visual del sitio (como un espejo de tocador) */
-  .arco { border-radius: 999px 999px 18px 18px; overflow: hidden; }
+  .tarjeta { @apply rounded-3xl border border-white/70 bg-white/80 shadow-tarjeta backdrop-blur; }
+  /* Palabra destacada en letra manuscrita, como en la referencia */
+  .manuscrita { @apply font-script font-normal text-rosa-500; letter-spacing: 0; }
+  .arco { border-radius: 999px 999px 24px 24px; overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {

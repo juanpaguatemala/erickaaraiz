@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Menu, ShoppingBag, X } from 'lucide-react';
 import { useCart } from '@/lib/cart';
 import type { SiteSettings } from '@/lib/settings';
+import { Lotus } from './Decor';
 import { SocialRow } from './SocialIcons';
 
 const NAV = [
@@ -17,7 +18,17 @@ const NAV = [
   { href: '/contacto', label: 'Contacto' },
 ];
 
-export function Header({ brandName, social }: { brandName: string; social: SiteSettings['social'] }) {
+export function Logo({ brandName, subtitle, light = false }: { brandName: string; subtitle?: string; light?: boolean }) {
+  return (
+    <span className="flex flex-col items-center leading-none">
+      <Lotus className={`h-6 w-9 ${light ? 'text-rosa-200' : 'text-rosa-500'}`} />
+      <span className={`mt-0.5 font-serif text-[24px] ${light ? 'text-white' : 'text-ciruela-800'}`}>{brandName}</span>
+      {subtitle && <span className={`mt-1 text-[9px] uppercase tracking-[0.18em] ${light ? 'text-rosa-200' : 'text-rosa-600'}`}>{subtitle}</span>}
+    </span>
+  );
+}
+
+export function Header({ brandName, subtitle, social }: { brandName: string; subtitle: string; social: SiteSettings['social'] }) {
   const pathname = usePathname();
   const { count, ready, lastAdded } = useCart();
   const [open, setOpen] = useState(false);
@@ -26,10 +37,10 @@ export function Header({ brandName, social }: { brandName: string; social: SiteS
   const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
 
   return (
-    <header className="sticky top-0 z-40 border-b border-beige-100 bg-white/90 backdrop-blur">
-      <div className="contenedor flex h-[68px] items-center justify-between gap-4">
-        <Link href="/" className="font-serif text-[28px] italic leading-none text-tinta-900">
-          {brandName}
+    <header className="sticky top-0 z-40 border-b border-rosa-100 bg-white/90 backdrop-blur">
+      <div className="contenedor flex h-[76px] items-center justify-between gap-4">
+        <Link href="/" aria-label={`${brandName}, inicio`}>
+          <Logo brandName={brandName} subtitle={subtitle} />
         </Link>
 
         <nav aria-label="Principal" className="hidden lg:block">
@@ -39,7 +50,7 @@ export function Header({ brandName, social }: { brandName: string; social: SiteS
                 <Link
                   href={n.href}
                   aria-current={isActive(n.href) ? 'page' : undefined}
-                  className={`border-b py-1 transition-colors ${isActive(n.href) ? 'border-oro-400 text-tinta-900' : 'border-transparent text-tinta-700 hover:text-rosa-700'}`}
+                  className={`border-b-2 py-1 transition-colors ${isActive(n.href) ? 'border-rosa-500 text-ciruela-700' : 'border-transparent text-tinta-700 hover:text-ciruela-600'}`}
                 >
                   {n.label}
                 </Link>
@@ -48,26 +59,26 @@ export function Header({ brandName, social }: { brandName: string; social: SiteS
           </ul>
         </nav>
 
-        <div className="flex items-center gap-1">
-          <SocialRow social={social} className="hidden xl:flex" size="h-[18px] w-[18px]" />
-          <Link href="/carrito" className="relative grid h-11 w-11 place-items-center rounded-full text-tinta-800 hover:bg-rosa-50" aria-label={`Carrito de compras, ${count} productos`}>
+        <div className="flex items-center gap-2">
+          <Link href="/carrito" className="relative grid h-11 w-11 place-items-center rounded-full text-ciruela-700 hover:bg-rosa-50" aria-label={`Carrito de compras, ${count} productos`}>
             <ShoppingBag className="h-[22px] w-[22px]" strokeWidth={1.5} />
             {ready && count > 0 && (
-              <span className="absolute right-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-rosa-600 px-1 text-[11px] font-semibold text-white">{count}</span>
+              <span className="absolute right-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-rosa-500 px-1 text-[11px] font-semibold text-white">{count}</span>
             )}
           </Link>
-          <button type="button" className="grid h-11 w-11 place-items-center rounded-full hover:bg-rosa-50 lg:hidden" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="menu-movil" aria-label={open ? 'Cerrar menú' : 'Abrir menú'}>
+          <Link href="/tienda" className="btn-primario hidden px-5 py-2.5 text-[14px] sm:inline-flex">Ir a la tienda →</Link>
+          <button type="button" className="grid h-11 w-11 place-items-center rounded-full text-ciruela-700 hover:bg-rosa-50 lg:hidden" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="menu-movil" aria-label={open ? 'Cerrar menú' : 'Abrir menú'}>
             {open ? <X className="h-6 w-6" strokeWidth={1.5} /> : <Menu className="h-6 w-6" strokeWidth={1.5} />}
           </button>
         </div>
       </div>
 
       {open && (
-        <nav id="menu-movil" aria-label="Principal" className="border-t border-beige-100 bg-white lg:hidden">
+        <nav id="menu-movil" aria-label="Principal" className="border-t border-rosa-100 bg-white lg:hidden">
           <ul className="contenedor flex flex-col py-3">
             {NAV.concat({ href: '/carrito', label: 'Carrito de compras' }).map((n) => (
               <li key={n.href}>
-                <Link href={n.href} className={`block py-3 font-serif text-[22px] ${isActive(n.href) ? 'text-rosa-700' : 'text-tinta-900'}`}>
+                <Link href={n.href} className={`block py-3 font-serif text-[22px] ${isActive(n.href) ? 'text-rosa-600' : 'text-ciruela-800'}`}>
                   {n.label}
                 </Link>
               </li>
@@ -77,9 +88,9 @@ export function Header({ brandName, social }: { brandName: string; social: SiteS
         </nav>
       )}
 
-      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[76px] z-50 flex justify-center px-4">
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[84px] z-50 flex justify-center px-4">
         {lastAdded && (
-          <p className="entrada rounded-full bg-tinta-900 px-5 py-2.5 text-[15px] text-white shadow-suave">
+          <p className="entrada rounded-full bg-ciruela-700 px-5 py-2.5 text-[15px] text-white shadow-suave">
             Agregaste «{lastAdded}» al carrito
           </p>
         )}

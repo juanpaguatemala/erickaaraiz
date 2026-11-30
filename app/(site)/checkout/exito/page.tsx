@@ -16,8 +16,8 @@ export default async function SuccessPage({ searchParams }: PageProps<'/checkout
   return (
     <div className="contenedor max-w-2xl pt-16 text-center md:pt-24">
       <ClearCart />
-      <h1 className="text-[clamp(40px,6vw,64px)] italic">¡Gracias!</h1>
-      <div className="mx-auto mt-6 h-px w-24 bg-oro-400" />
+      <h1 className="text-[clamp(40px,6vw,64px)] "><span className="manuscrita text-[1.3em]">¡Gracias!</span></h1>
+      <div className="mx-auto mt-6 h-px w-24 bg-rosa-300" />
       {order ? (
         <>
           <p className="mt-6 text-[18px] text-tinta-700">

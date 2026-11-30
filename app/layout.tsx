@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { CartProvider } from '@/lib/cart';
-import '@fontsource-variable/bodoni-moda/opsz.css';
-import '@fontsource-variable/bodoni-moda/opsz-italic.css';
+import '@fontsource-variable/playfair-display';
+import '@fontsource-variable/playfair-display/wght-italic.css';
+import '@fontsource/great-vibes';
 import '@fontsource-variable/jost';
 import './globals.css';
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
   openGraph: { locale: 'es_GT', type: 'website' },
 };
 
-export const viewport: Viewport = { themeColor: '#f6e7e5' };
+export const viewport: Viewport = { themeColor: '#f8e9ed' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

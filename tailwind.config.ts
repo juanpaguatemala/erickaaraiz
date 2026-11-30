@@ -5,18 +5,25 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Paleta: rosa empolvado, beige, blanco, champagne y dorado discreto
-        rosa: { 50: '#fbf4f3', 100: '#f6e7e5', 200: '#edd0cc', 300: '#e0b2ac', 400: '#cf9189', 500: '#b9746c', 600: '#9c5c55', 700: '#7d4842' },
-        beige: { 50: '#fbf8f3', 100: '#f4ede2', 200: '#e9dcc8', 300: '#d9c5a7' },
-        champagne: { 100: '#f7efe1', 200: '#efe0c4', 300: '#e3cda3' },
-        oro: { 400: '#c8a96a', 500: '#b08f4f', 600: '#8f733d' },
-        tinta: { 700: '#4a3b38', 800: '#3a2e2b', 900: '#2a211f' },
+        // Rosa malva (acentos, palabras en letra manuscrita, íconos)
+        rosa: { 50: '#fdf6f8', 100: '#f9e8ed', 200: '#f2d3dc', 300: '#e6b2c2', 400: '#d78aa3', 500: '#c46a8a', 600: '#a94f71', 700: '#8a3c5a' },
+        // Ciruela profundo (botones, pie de página, tarjeta de llamada a la acción)
+        ciruela: { 500: '#7d3456', 600: '#6a2848', 700: '#58203c', 800: '#461830' },
+        beige: { 50: '#fcf8f8', 100: '#f6eced', 200: '#ecdcdf', 300: '#dcc3c8' },
+        champagne: { 100: '#f8eef0', 200: '#f1dde2', 300: '#e6c8d0' },
+        // "oro" se conserva como nombre: ahora es un malva suave para filetes y bordes
+        oro: { 400: '#d9a9b8', 500: '#c4899d', 600: '#a96d82' },
+        tinta: { 700: '#5e4650', 800: '#45303a', 900: '#33202a' },
       },
       fontFamily: {
-        serif: ['"Bodoni Moda Variable"', 'Didot', 'Georgia', 'serif'],
+        serif: ['"Playfair Display Variable"', 'Georgia', 'serif'],
         sans: ['"Jost Variable"', 'system-ui', 'sans-serif'],
+        script: ['"Great Vibes"', 'cursive'],
       },
-      boxShadow: { suave: '0 10px 30px -12px rgba(122, 82, 72, 0.25)' },
+      boxShadow: {
+        suave: '0 18px 40px -22px rgba(88, 32, 60, 0.35)',
+        tarjeta: '0 10px 30px -18px rgba(88, 32, 60, 0.30)',
+      },
     },
   },
   plugins: [],

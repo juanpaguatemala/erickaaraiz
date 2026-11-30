@@ -48,7 +48,7 @@ export function SocialRow({ social, className = '', size = 'h-5 w-5' }: { social
             target="_blank"
             rel="noopener noreferrer"
             aria-label={l.label}
-            className="grid h-10 w-10 place-items-center rounded-full text-rosa-700 transition-colors hover:bg-rosa-100"
+            className="grid h-10 w-10 place-items-center rounded-full text-ciruela-700 transition-colors hover:bg-rosa-100"
           >
             <Icon name={l.key} className={size} />
           </a>

@@ -9,8 +9,8 @@ import { AVAILABILITY_LABEL, type Product } from '@/lib/types';
 export function ProductImage({ src, alt, className = '' }: { src?: string | null; alt: string; className?: string }) {
   if (!src) {
     return (
-      <div className={`grid place-items-center bg-gradient-to-b from-rosa-50 to-champagne-100 ${className}`} aria-hidden="true">
-        <span className="font-serif text-4xl italic text-rosa-300">E</span>
+      <div className={`grid place-items-center bg-gradient-to-b from-rosa-100 to-champagne-200 ${className}`} aria-hidden="true">
+        <span className="font-script text-5xl text-rosa-400">E</span>
       </div>
     );
   }
@@ -38,16 +38,16 @@ export function AddToCartButton({ product, className = 'btn-primario w-full' }: 
 export function ProductCard({ product, pricing }: { product: Product; pricing: PricingConfig }) {
   const avail = product.availability;
   return (
-    <article className="group flex flex-col">
-      <Link href={`/tienda/${product.slug}`} className="block overflow-hidden rounded-2xl bg-beige-50">
+    <article className="tarjeta group flex flex-col p-3 sm:p-4">
+      <Link href={`/tienda/${product.slug}`} className="block overflow-hidden rounded-2xl bg-rosa-100">
         <ProductImage src={product.images[0]} alt={product.name} className="aspect-[4/5] w-full transition-transform duration-500 group-hover:scale-[1.03]" />
       </Link>
-      <div className="flex flex-1 flex-col pt-4">
-        <h3 className="font-sans text-[16px] font-normal leading-snug text-tinta-900">
+      <div className="flex flex-1 flex-col px-1 pt-4">
+        <h3 className="font-sans text-[16px] font-medium leading-snug text-ciruela-800">
           <Link href={`/tienda/${product.slug}`} className="hover:text-rosa-700">{product.name}</Link>
         </h3>
-        <p className="mt-1.5 font-serif text-[22px] text-tinta-900">{formatGTQ(salePrice(product.provider_price, pricing))}</p>
-        <p className={`mt-0.5 text-[14px] ${avail === 'agotado' ? 'text-rosa-600' : 'text-tinta-700/80'}`}>
+        <p className="mt-1.5 font-serif text-[22px] text-ciruela-700">{formatGTQ(salePrice(product.provider_price, pricing))}</p>
+        <p className={`mt-0.5 text-[13px] ${avail === 'agotado' ? 'text-rosa-600' : 'text-tinta-700/80'}`}>
           {AVAILABILITY_LABEL[avail]}
           {avail !== 'agotado' && `, envío ${formatGTQ(pricing.shippingFee)}${pricing.shippingMode === 'por_pedido' ? ' por pedido' : ''}`}
         </p>

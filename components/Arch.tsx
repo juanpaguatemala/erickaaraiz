@@ -1,15 +1,15 @@
-/** Retrato en marco de arco: el elemento distintivo del sitio. */
+/** Retrato con marco redondeado y un segundo marco rosado desplazado. */
 export function ArchPortrait({ src, alt, className = '' }: { src?: string; alt: string; className?: string }) {
   return (
     <div className={`relative ${className}`}>
-      <div aria-hidden="true" className="arco absolute -inset-3 border border-oro-400/60" />
-      <div className="arco relative aspect-[3/4] w-full bg-gradient-to-b from-rosa-100 via-rosa-50 to-champagne-100">
+      <div aria-hidden="true" className="absolute -bottom-3 -right-3 h-full w-full rounded-[40px] border border-rosa-300" />
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[40px] bg-gradient-to-b from-rosa-200 to-rosa-100 shadow-suave">
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={src} alt={alt} className="h-full w-full object-cover" />
         ) : (
           <div className="grid h-full place-items-center" aria-hidden="true">
-            <span className="font-serif text-[120px] italic leading-none text-rosa-200">E</span>
+            <span className="font-script text-[110px] leading-none text-rosa-300">E</span>
           </div>
         )}
       </div>

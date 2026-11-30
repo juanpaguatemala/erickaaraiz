@@ -22,8 +22,11 @@ export default async function ContentPage() {
             <ImageUpload name="heroImage" label="Fotografía principal" defaultValue={s.site.heroImage} folder="sitio" help="Vertical, idealmente 1200 × 1600 px." />
             <div className="grid gap-5 sm:grid-cols-2">
               <TextField name="brandName" label="Nombre que se muestra" defaultValue={s.site.brandName} required />
-              <TextField name="tagline" label="Frase principal" defaultValue={s.site.tagline} />
+              <TextField name="logoSubtitle" label="Texto pequeño bajo el nombre" defaultValue={s.site.logoSubtitle} />
+              <TextField name="heroTitle" label="Título de portada" defaultValue={s.site.heroTitle} />
+              <TextField name="heroScript" label="Palabras en letra manuscrita" defaultValue={s.site.heroScript} help="Aparecen debajo del título, en rosa." />
             </div>
+            <TextField name="tagline" label="Frase bajo el título" defaultValue={s.site.tagline} />
             <TextArea name="welcomeText" label="Mensaje de bienvenida (debajo de la frase)" defaultValue={s.site.welcomeText} rows={3} />
             <TextField name="welcomeTitle" label="Título de la presentación" defaultValue={s.site.welcomeTitle} />
             <TextArea name="intro" label="Breve presentación personal" defaultValue={s.site.intro} rows={4} />
@@ -40,6 +43,35 @@ export default async function ContentPage() {
             <TextArea name="beauty" label="Belleza y cuidado personal" defaultValue={s.about.beauty} />
             <TextArea name="home" label="Hogar y estilo de vida" defaultValue={s.about.home} />
             <TextArea name="philosophy" label="Filosofía y valores" defaultValue={s.about.philosophy} />
+            <div><SubmitButton /></div>
+          </form>
+        </Card>
+
+        <Card title="Cifras (sección «Sobre mí» del inicio)">
+          <p className="mb-4 text-[14px] text-tinta-700">Solo datos reales y verificables, por ejemplo seguidores en Instagram. Las que dejes vacías no se muestran.</p>
+          <form action={saveSettings.bind(null, 'highlights')} className="grid gap-4 sm:grid-cols-2">
+            {([1, 2, 3] as const).map((n) => (
+              <div key={n} className="contents">
+                <TextField name={`stat${n}Value`} label={`Cifra ${n}`} defaultValue={s.highlights[`stat${n}Value`]} placeholder="Ej. 25K" />
+                <TextField name={`stat${n}Label`} label={`Descripción ${n}`} defaultValue={s.highlights[`stat${n}Label`]} placeholder="Ej. Seguidoras en Instagram" />
+              </div>
+            ))}
+            <div className="sm:col-span-2"><SubmitButton /></div>
+          </form>
+        </Card>
+
+        <Card title="Testimonios">
+          <p className="mb-4 text-[14px] text-tinta-700">Agrega solo opiniones reales, con permiso de quien las escribió. Si no hay ninguno, la sección no aparece.</p>
+          <form action={saveSettings.bind(null, 'testimonials')} className="grid gap-6">
+            {([1, 2, 3] as const).map((n) => (
+              <div key={n} className="grid gap-4 rounded-xl border border-beige-100 p-4 sm:grid-cols-[1fr_auto]">
+                <div className="grid gap-4">
+                  <TextField name={`t${n}Name`} label={`Nombre ${n}`} defaultValue={s.testimonials[`t${n}Name`]} />
+                  <TextArea name={`t${n}Text`} label="Testimonio" defaultValue={s.testimonials[`t${n}Text`]} rows={2} />
+                </div>
+                <ImageUpload name={`t${n}Photo`} label="Foto (opcional)" defaultValue={s.testimonials[`t${n}Photo`]} folder="testimonios" />
+              </div>
+            ))}
             <div><SubmitButton /></div>
           </form>
         </Card>
