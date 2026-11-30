@@ -60,6 +60,17 @@ export default async function ContentPage() {
           </form>
         </Card>
 
+        <Card title="Instagram en la galería">
+          <p className="mb-4 text-[14px] text-tinta-700">
+            En Instagram abre la publicación o el reel, toca los tres puntos y luego «Copiar enlace». Pega un enlace por línea, hasta 12, en el orden en que quieres que aparezcan.
+          </p>
+          <form action={saveSettings.bind(null, 'instagram')} className="grid gap-4">
+            <TextArea name="posts" label="Enlaces de publicaciones" defaultValue={s.instagram.posts} rows={6}
+              help="Ejemplo: https://www.instagram.com/p/ABC123xyz/ — las cuentas deben ser públicas para que se vean." />
+            <div><SubmitButton /></div>
+          </form>
+        </Card>
+
         <Card title="Testimonios">
           <p className="mb-4 text-[14px] text-tinta-700">Agrega solo opiniones reales, con permiso de quien las escribió. Si no hay ninguno, la sección no aparece.</p>
           <form action={saveSettings.bind(null, 'testimonials')} className="grid gap-6">
