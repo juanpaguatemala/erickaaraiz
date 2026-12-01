@@ -34,3 +34,9 @@ test('id tomado de la URL de CompraYa si falta', () => {
   const r = parseCatalogCsv('nombre,precio_proveedor,url_original\nScooter,249,https://www.comprayagt.com/products/SCOOTER-MUSICAL-p442734218');
   assert.equal(r.rows[0].provider_product_id, '442734218');
 });
+
+test('precio_venta opcional: ausente, vacío o con valor', () => {
+  assert.equal(parseCatalogCsv('nombre,precio_proveedor,id_proveedor\nA,10,1').rows[0].sale_price, undefined);
+  assert.equal(parseCatalogCsv('nombre,precio_proveedor,precio_venta,id_proveedor\nA,10,,1').rows[0].sale_price, undefined);
+  assert.equal(parseCatalogCsv('nombre,precio_proveedor,precio_venta,id_proveedor\nA,10,Q199,1').rows[0].sale_price, 199);
+});

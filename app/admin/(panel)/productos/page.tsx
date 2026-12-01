@@ -5,7 +5,7 @@ import { Card, PageTitle } from '@/components/admin/ui';
 import { requireAdmin } from '@/lib/admin-auth';
 import { formatGTQ } from '@/lib/format';
 import { mergeSettings } from '@/lib/settings';
-import { salePrice } from '@/lib/pricing';
+import { unitPrice } from '@/lib/pricing';
 import { AVAILABILITY_LABEL, type Availability } from '@/lib/types';
 
 const PAGE = 25;
@@ -18,7 +18,7 @@ export default async function AdminProducts({ searchParams }: PageProps<'/admin/
 
   let query = db
     .from('products')
-    .select('id, name, provider_price, availability, active, featured_rank, images, category:product_categories(name)', { count: 'exact' })
+    .select('id, name, provider_price, sale_price, availability, active, featured_rank, images, category:product_categories(name)', { count: 'exact' })
     .order('updated_at', { ascending: false })
     .range((page - 1) * PAGE, page * PAGE - 1);
   if (q) query = query.ilike('name', `%${q.replace(/[%_,()]/g, ' ')}%`);
@@ -29,7 +29,7 @@ export default async function AdminProducts({ searchParams }: PageProps<'/admin/
     db.from('products').select('id, name, featured_rank').not('featured_rank', 'is', null).order('featured_rank'),
   ]);
   const pricing = mergeSettings(settingsRows).commerce;
-  const rows = (data ?? []) as unknown as { id: string; name: string; provider_price: number; availability: Availability; active: boolean; featured_rank: number | null; images: string[]; category: { name: string } | null }[];
+  const rows = (data ?? []) as unknown as { id: string; name: string; provider_price: number; sale_price: number | null; availability: Availability; active: boolean; featured_rank: number | null; images: string[]; category: { name: string } | null }[];
   const pages = Math.ceil((count ?? 0) / PAGE);
   const featuredBySlot = new Map((featuredRows ?? []).map((f) => [f.featured_rank as number, f.name as string]));
 
@@ -80,7 +80,10 @@ export default async function AdminProducts({ searchParams }: PageProps<'/admin/
                         </Link>
                       </td>
                       <td className="tabular-nums">{formatGTQ(Number(p.provider_price))}</td>
-                      <td className="tabular-nums">{formatGTQ(salePrice(Number(p.provider_price), pricing))}</td>
+                      <td className="tabular-nums">
+                        {formatGTQ(unitPrice(Number(p.provider_price), p.sale_price == null ? null : Number(p.sale_price), pricing))}
+                        {p.sale_price != null && <span className="ml-1.5 rounded-full bg-rosa-100 px-2 py-0.5 text-[11px] text-ciruela-700">fijo</span>}
+                      </td>
                       <td className="text-[14px]">{p.active ? AVAILABILITY_LABEL[p.availability] : 'Oculto'}</td>
                       <td>
                         <form action={async (fd: FormData) => { 'use server'; const v = String(fd.get('rank')); await setFeatured(p.id, v ? Number(v) : null); }} className="flex items-center gap-1">

@@ -1,6 +1,6 @@
 import { deleteProduct, saveProduct } from '@/app/admin/actions';
 import { formatGTQ } from '@/lib/format';
-import { salePrice, type PricingConfig } from '@/lib/pricing';
+import { salePrice, unitPrice, type PricingConfig } from '@/lib/pricing';
 import type { Category } from '@/lib/types';
 import { ConfirmButton, SubmitButton } from './SubmitButton';
 import { Card, Checkbox, TextArea, TextField } from './ui';
@@ -12,6 +12,7 @@ export interface AdminProduct {
   description: string | null;
   images: string[];
   provider_price: number;
+  sale_price: number | null;
   availability: string;
   stock: number | null;
   category_id: number | null;
@@ -29,7 +30,11 @@ export function ProductForm({ product, categories, pricing }: { product?: AdminP
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="sm:col-span-2"><TextField name="name" label="Nombre" defaultValue={product?.name} required /></div>
             <TextField name="provider_price" label="Precio del proveedor (Q)" defaultValue={product?.provider_price} inputMode="decimal" required
-              help={product ? `Precio de venta actual: ${formatGTQ(salePrice(product.provider_price, pricing))} (+${pricing.markupPercent} %)` : `Se le suma ${pricing.markupPercent} % al mostrarlo.`} />
+              help="Lo que cuesta en CompraYa. Se usa para calcular tu ganancia." />
+            <TextField name="sale_price" label="Precio final (opcional)" defaultValue={product?.sale_price ?? ''} inputMode="decimal" placeholder="Ej. 199"
+              help={product
+                ? `Escribe el precio exacto al que quieres venderlo. Vacío = se calcula con +${pricing.markupPercent} % (${formatGTQ(salePrice(product.provider_price, pricing))}). Precio actual en la tienda: ${formatGTQ(unitPrice(product.provider_price, product.sale_price, pricing))}.`
+                : `Si lo dejas vacío, se calcula con +${pricing.markupPercent} % sobre el precio del proveedor.`} />
             <div>
               <label htmlFor="category_id" className="etiqueta">Categoría</label>
               <select id="category_id" name="category_id" defaultValue={product?.category_id ?? ''} className="campo">

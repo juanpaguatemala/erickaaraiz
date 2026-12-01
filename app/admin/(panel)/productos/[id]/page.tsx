@@ -19,7 +19,7 @@ export default async function EditProduct({ params }: PageProps<'/admin/producto
     <>
       <Link href="/admin/productos" className="text-[14px] text-rosa-700">Volver a productos</Link>
       <PageTitle title="Editar producto" />
-      <ProductForm product={{ ...(product as AdminProduct), provider_price: Number(product.provider_price) }} categories={cats ?? []} pricing={mergeSettings(s).commerce} />
+      <ProductForm product={{ ...(product as AdminProduct), provider_price: Number(product.provider_price), sale_price: product.sale_price == null ? null : Number(product.sale_price) }} categories={cats ?? []} pricing={mergeSettings(s).commerce} />
     </>
   );
 }

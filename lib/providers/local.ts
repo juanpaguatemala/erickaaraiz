@@ -27,7 +27,7 @@ export const localProvider: CatalogProvider = {
     const rows = (data ?? []) as (Product & { total_count: number })[];
     const total = rows[0] ? Number(rows[0].total_count) : 0;
     return {
-      items: rows.map(({ total_count: _t, ...p }) => ({ ...p, provider_price: Number(p.provider_price) })),
+      items: rows.map(({ total_count: _t, ...p }) => ({ ...p, provider_price: Number(p.provider_price), sale_price: p.sale_price == null ? null : Number(p.sale_price) })),
       total,
       page,
       pageSize,

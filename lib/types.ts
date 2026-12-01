@@ -7,6 +7,8 @@ export interface Product {
   description: string | null;
   images: string[];
   provider_price: number;
+  /** Precio de venta fijo (opcional). Si existe, reemplaza al calculado con el recargo. */
+  sale_price: number | null;
   availability: Availability;
   stock: number | null;
   category_slug: string | null;

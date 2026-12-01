@@ -141,6 +141,9 @@ export async function saveProduct(id: string | null, fd: FormData) {
   const price = parsePrice(str(fd, 'provider_price'));
   if (!name) throw new Error('El producto necesita un nombre.');
   if (price === null) throw new Error('Precio del proveedor inválido.');
+  const fixedRaw = str(fd, 'sale_price');
+  const fixed = fixedRaw ? parsePrice(fixedRaw) : null;
+  if (fixedRaw && (fixed === null || fixed < 5)) throw new Error('El precio final debe ser de al menos Q5.00 (mínimo de Recurrente).');
   const providerId = str(fd, 'provider_product_id') || `manual-${Date.now()}`;
   const stockRaw = str(fd, 'stock');
   const availability = str(fd, 'availability');
@@ -150,6 +153,7 @@ export async function saveProduct(id: string | null, fd: FormData) {
     name,
     description: str(fd, 'description') || null,
     provider_price: price,
+    sale_price: fixed,
     availability: ['disponible', 'agotado', 'consultar'].includes(availability) ? availability : 'disponible',
     stock: stockRaw ? Math.max(0, Math.trunc(Number(stockRaw))) : null,
     category_id: cat ? Number(cat) : null,

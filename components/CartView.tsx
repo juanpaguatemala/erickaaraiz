@@ -9,7 +9,7 @@ import { ProductImage } from './ProductCard';
 
 export function CartSummary({ pricing }: { pricing: PricingConfig }) {
   const { items } = useCart();
-  const t = orderTotals(items.map((i) => ({ providerPrice: i.providerPrice, quantity: i.quantity })), pricing);
+  const t = orderTotals(items.map((i) => ({ providerPrice: i.providerPrice, fixedPrice: i.fixedPrice, quantity: i.quantity })), pricing);
   return (
     <dl className="grid gap-2 text-[16px]">
       <div className="flex justify-between"><dt className="text-tinta-700">Subtotal</dt><dd>{formatGTQ(t.subtotal)}</dd></div>
@@ -34,7 +34,7 @@ export function CartView({ pricing }: { pricing: PricingConfig }) {
       </div>
     );
   }
-  const totals = orderTotals(items.map((i) => ({ providerPrice: i.providerPrice, quantity: i.quantity })), pricing);
+  const totals = orderTotals(items.map((i) => ({ providerPrice: i.providerPrice, fixedPrice: i.fixedPrice, quantity: i.quantity })), pricing);
 
   return (
     <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr]">

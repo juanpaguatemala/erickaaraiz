@@ -7,6 +7,8 @@ export interface CatalogRow {
   name: string;
   description: string | null;
   provider_price: number;
+  /** undefined = vacío o sin columna: no se toca el precio fijo que ya tenga el producto. */
+  sale_price: number | null | undefined;
   availability: Availability;
   stock: number | null;
   category: string | null;
@@ -22,7 +24,7 @@ export interface ParseResult {
 }
 
 export const CSV_COLUMNS = [
-  'id_proveedor', 'nombre', 'descripcion', 'precio_proveedor', 'disponibilidad',
+  'id_proveedor', 'nombre', 'descripcion', 'precio_proveedor', 'precio_venta', 'disponibilidad',
   'existencias', 'categoria', 'url_original', 'imagenes', 'popularidad', 'activo',
 ] as const;
 
@@ -31,6 +33,7 @@ const ALIASES: Record<string, (typeof CSV_COLUMNS)[number]> = {
   name: 'nombre', producto: 'nombre',
   description: 'descripcion',
   precio: 'precio_proveedor', price: 'precio_proveedor', precio_original: 'precio_proveedor',
+  precio_final: 'precio_venta', precio_de_venta: 'precio_venta', sale_price: 'precio_venta',
   availability: 'disponibilidad', estado: 'disponibilidad',
   stock: 'existencias', inventario: 'existencias',
   category: 'categoria',
@@ -111,6 +114,7 @@ export function normalizeRecord(rec: Record<string, unknown>, line: number): { r
       name: name.slice(0, 200),
       description: r.descripcion || null,
       provider_price: price,
+      sale_price: r.precio_venta ? parsePrice(r.precio_venta) : undefined,
       availability: parseAvailability(r.disponibilidad ?? '', stock),
       stock,
       category: r.categoria || null,

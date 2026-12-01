@@ -47,6 +47,7 @@ export async function importCatalogRows(db: SupabaseClient, rows: CatalogRow[], 
       last_synced_at: now,
     };
     if (r.active !== null) rec.active = r.active;
+    if (r.sale_price !== undefined) rec.sale_price = r.sale_price;
     return rec;
   });
 

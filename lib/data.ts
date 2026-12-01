@@ -14,7 +14,7 @@ export async function getSettings(): Promise<SiteSettings> {
 }
 
 const PRODUCT_SELECT =
-  'id, slug, name, description, images, provider_price, availability, stock, provider_url, featured_rank, category:product_categories(slug, name)';
+  'id, slug, name, description, images, provider_price, sale_price, availability, stock, provider_url, featured_rank, category:product_categories(slug, name)';
 
 type ProductRow = Omit<Product, 'category_slug' | 'category_name'> & {
   category: { slug: string; name: string } | { slug: string; name: string }[] | null;
@@ -29,6 +29,7 @@ export function mapProduct(row: ProductRow): Product {
     description: row.description,
     images: row.images ?? [],
     provider_price: Number(row.provider_price),
+    sale_price: row.sale_price == null ? null : Number(row.sale_price),
     availability: row.availability,
     stock: row.stock,
     provider_url: row.provider_url,

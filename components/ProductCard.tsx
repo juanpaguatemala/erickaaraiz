@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCart } from '@/lib/cart';
 import { formatGTQ } from '@/lib/format';
-import { salePrice, type PricingConfig } from '@/lib/pricing';
+import { unitPrice, type PricingConfig } from '@/lib/pricing';
 import { AVAILABILITY_LABEL, type Product } from '@/lib/types';
 
 export function ProductImage({ src, alt, className = '' }: { src?: string | null; alt: string; className?: string }) {
@@ -27,7 +27,7 @@ export function AddToCartButton({ product, className = 'btn-primario w-full' }: 
       className={className}
       disabled={soldOut}
       onClick={() =>
-        add({ productId: product.id, slug: product.slug, name: product.name, image: product.images[0] ?? null, providerPrice: product.provider_price })
+        add({ productId: product.id, slug: product.slug, name: product.name, image: product.images[0] ?? null, providerPrice: product.provider_price, fixedPrice: product.sale_price })
       }
     >
       {soldOut ? 'Agotado' : 'Agregar al carrito'}
@@ -46,10 +46,9 @@ export function ProductCard({ product, pricing }: { product: Product; pricing: P
         <h3 className="font-sans text-[16px] font-medium leading-snug text-ciruela-800">
           <Link href={`/tienda/${product.slug}`} className="hover:text-rosa-700">{product.name}</Link>
         </h3>
-        <p className="mt-1.5 font-serif text-[22px] text-ciruela-700">{formatGTQ(salePrice(product.provider_price, pricing))}</p>
+        <p className="mt-1.5 font-serif text-[22px] text-ciruela-700">{formatGTQ(unitPrice(product.provider_price, product.sale_price, pricing))}</p>
         <p className={`mt-0.5 text-[13px] ${avail === 'agotado' ? 'text-rosa-600' : 'text-tinta-700/80'}`}>
           {AVAILABILITY_LABEL[avail]}
-          {avail !== 'agotado' && `, envío ${formatGTQ(pricing.shippingFee)}${pricing.shippingMode === 'por_pedido' ? ' por pedido' : ''}`}
         </p>
         <div className="mt-auto grid grid-cols-1 gap-2 pt-4 sm:grid-cols-2">
           <Link href={`/tienda/${product.slug}`} className="btn-suave px-4 py-2.5 text-[14px]">Ver producto</Link>

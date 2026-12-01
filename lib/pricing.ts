@@ -26,6 +26,18 @@ export function salePrice(providerPrice: number, cfg: PricingConfig = DEFAULT_PR
   return fromCents(salePriceCents(providerPrice, cfg));
 }
 
+/**
+ * Precio de venta real de un producto: el precio fijo si el producto lo tiene,
+ * o el calculado con el recargo si no.
+ */
+export function unitPriceCents(providerPrice: number, fixedPrice: number | null | undefined, cfg: PricingConfig = DEFAULT_PRICING): number {
+  return fixedPrice != null && Number.isFinite(fixedPrice) && fixedPrice > 0 ? toCents(fixedPrice) : salePriceCents(providerPrice, cfg);
+}
+
+export function unitPrice(providerPrice: number, fixedPrice: number | null | undefined, cfg: PricingConfig = DEFAULT_PRICING): number {
+  return fromCents(unitPriceCents(providerPrice, fixedPrice, cfg));
+}
+
 /** Precio de venta de un producto + envío (como en el ejemplo del documento: Q100 → Q148). */
 export function priceWithShipping(providerPrice: number, cfg: PricingConfig = DEFAULT_PRICING): number {
   return fromCents(salePriceCents(providerPrice, cfg) + toCents(cfg.shippingFee));
@@ -33,6 +45,8 @@ export function priceWithShipping(providerPrice: number, cfg: PricingConfig = DE
 
 export interface PricedLine {
   providerPrice: number;
+  /** Precio de venta fijo del producto, si lo tiene. */
+  fixedPrice?: number | null;
   quantity: number;
 }
 
@@ -47,7 +61,7 @@ export function orderTotals(lines: PricedLine[], cfg: PricingConfig = DEFAULT_PR
   let subtotalC = 0;
   let units = 0;
   const out = lines.map((l) => {
-    const unitC = salePriceCents(l.providerPrice, cfg);
+    const unitC = unitPriceCents(l.providerPrice, l.fixedPrice, cfg);
     const lineC = unitC * l.quantity;
     subtotalC += lineC;
     units += l.quantity;

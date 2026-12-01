@@ -131,7 +131,7 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutResul
   // Precios SIEMPRE desde la base de datos, nunca desde el navegador.
   const { data: products, error } = await db
     .from('products')
-    .select('id, name, provider_price, provider_url, images, availability, active')
+    .select('id, name, provider_price, sale_price, provider_url, images, availability, active')
     .in('id', items.map((i) => i.productId));
   if (error) return { ok: false, message: 'No se pudo verificar el carrito. Intenta de nuevo.' };
 
@@ -149,7 +149,14 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutResul
   }
 
   const lines = items.map((i) => ({ ...i, product: byId.get(i.productId)! }));
-  const totals = orderTotals(lines.map((l) => ({ providerPrice: Number(l.product.provider_price), quantity: l.quantity })), settings.commerce);
+  const totals = orderTotals(
+    lines.map((l) => ({
+      providerPrice: Number(l.product.provider_price),
+      fixedPrice: l.product.sale_price == null ? null : Number(l.product.sale_price),
+      quantity: l.quantity,
+    })),
+    settings.commerce,
+  );
 
   const { data: order, error: orderErr } = await db
     .from('orders')

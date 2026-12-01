@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { AddToCartButton, ProductImage } from '@/components/ProductCard';
 import { getProductBySlug, getSettings } from '@/lib/data';
 import { formatGTQ } from '@/lib/format';
-import { salePrice } from '@/lib/pricing';
+import { unitPrice } from '@/lib/pricing';
 import { AVAILABILITY_LABEL } from '@/lib/types';
 
 export const revalidate = 60;
@@ -42,7 +42,7 @@ export default async function ProductPage({ params }: PageProps<'/tienda/[slug]'
         </div>
         <div>
           <h1 className="text-[clamp(32px,4.5vw,48px)]">{product.name}</h1>
-          <p className="mt-4 font-serif text-[34px] text-tinta-900">{formatGTQ(salePrice(product.provider_price, pricing))}</p>
+          <p className="mt-4 font-serif text-[34px] text-tinta-900">{formatGTQ(unitPrice(product.provider_price, product.sale_price, pricing))}</p>
           <p className={`mt-1 ${product.availability === 'agotado' ? 'text-rosa-700' : 'text-tinta-700'}`}>{AVAILABILITY_LABEL[product.availability]}</p>
           <div className="mt-8 max-w-sm"><AddToCartButton product={product} /></div>
           <p className="mt-4 text-[15px] text-tinta-700">

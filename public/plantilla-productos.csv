@@ -1,2 +1,2 @@
-id_proveedor,nombre,descripcion,precio_proveedor,disponibilidad,existencias,categoria,url_original,imagenes,popularidad,activo
-12345,Cartera de mano color nude,"Cartera de mano con cierre dorado y correa desmontable.",149.00,disponible,10,Bolsos,https://www.comprayagt.com/products/EJEMPLO-p12345,https://ejemplo.com/foto1.jpg|https://ejemplo.com/foto2.jpg,,si
+id_proveedor,nombre,descripcion,precio_proveedor,precio_venta,disponibilidad,existencias,categoria,url_original,imagenes,popularidad,activo
+12345,Cartera de mano color nude,"Cartera de mano con cierre dorado y correa desmontable.",149.00,,disponible,10,Bolsos,https://www.comprayagt.com/products/EJEMPLO-p12345,https://ejemplo.com/foto1.jpg|https://ejemplo.com/foto2.jpg,,si

@@ -27,3 +27,12 @@ test('envío por producto multiplica por unidades', () => {
 test('carrito vacío no cobra envío', () => {
   assert.equal(orderTotals([]).total, 0);
 });
+
+test('precio de venta fijo reemplaza al calculado', async () => {
+  const { unitPrice } = await import('../lib/pricing.ts');
+  assert.equal(unitPrice(100, 199), 199);
+  assert.equal(unitPrice(100, null), 118);
+  assert.equal(unitPrice(100, undefined), 118);
+  const t = orderTotals([{ providerPrice: 100, fixedPrice: 199, quantity: 2 }, { providerPrice: 50, quantity: 1 }]);
+  assert.deepEqual([t.subtotal, t.shipping, t.total], [457, 30, 487]);
+});
