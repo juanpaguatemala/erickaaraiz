@@ -17,6 +17,19 @@ export interface FormState {
 const fieldErrors = (e: z.ZodError) =>
   Object.fromEntries(e.issues.map((i) => [String(i.path[0]), i.message]));
 
+/** Dirección pública del sitio: la variable si existe; si no, el dominio desde el que llegó la clienta. */
+async function siteUrl(): Promise<string> {
+  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (fromEnv && !/localhost|127\.0\.0\.1/.test(fromEnv)) return fromEnv.replace(/\/$/, '');
+  const h = await headers();
+  const host = h.get('x-forwarded-host') ?? h.get('host');
+  if (host) {
+    const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https');
+    return `${proto}://${host}`;
+  }
+  return 'http://localhost:3000';
+}
+
 async function guard(bucket: string, limit = 5): Promise<string | null> {
   const ip = clientIp(await headers());
   const r = rateLimit(`${bucket}:${ip}`, limit, 10 * 60_000);
@@ -166,7 +179,7 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutResul
     return { ok: false, message: 'No se pudo crear el pedido. Intenta de nuevo.' };
   }
 
-  const site = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
+  const site = await siteUrl();
   try {
     const checkoutItems = lines.map((l, idx) => ({
       name: l.product.name.slice(0, 120),
