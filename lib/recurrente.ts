@@ -4,14 +4,16 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 /** Integración con Recurrente (https://docs.recurrente.com). Montos en centavos de GTQ. */
 const BASE = 'https://app.recurrente.com/api';
 
-export const recurrenteConfigured = () => Boolean(process.env.RECURRENTE_SECRET_KEY && process.env.RECURRENTE_PUBLIC_KEY);
+/** Basta la llave secreta (sk_…). La pública es opcional: las cuentas nuevas de Recurrente ya no la muestran. */
+export const recurrenteConfigured = () => Boolean(process.env.RECURRENTE_SECRET_KEY);
 
-function headers() {
-  return {
+function headers(): Record<string, string> {
+  const h: Record<string, string> = {
     'Content-Type': 'application/json',
-    'X-PUBLIC-KEY': process.env.RECURRENTE_PUBLIC_KEY ?? '',
     'X-SECRET-KEY': process.env.RECURRENTE_SECRET_KEY ?? '',
   };
+  if (process.env.RECURRENTE_PUBLIC_KEY) h['X-PUBLIC-KEY'] = process.env.RECURRENTE_PUBLIC_KEY;
+  return h;
 }
 
 export interface CheckoutItem {
