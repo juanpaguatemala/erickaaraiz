@@ -6,6 +6,9 @@ import { requireAdmin } from '@/lib/admin-auth';
 import { importCatalogRows, type ImportSummary } from '@/lib/catalog-import';
 import { parseCatalogCsv, parsePrice } from '@/lib/csv';
 import { slugify } from '@/lib/format';
+import { reconcileLink } from '@/lib/payment-links';
+import { createCheckout, recurrenteConfigured } from '@/lib/recurrente';
+import { siteUrl } from '@/lib/site';
 import { DEFAULT_SETTINGS, type SettingsKey, SETTINGS_KEYS } from '@/lib/settings';
 
 const refreshSite = () => revalidatePath('/', 'layout');
@@ -237,4 +240,65 @@ export async function toggleMessageRead(id: string, read: boolean) {
   const { db } = await requireAdmin();
   await db.from('contact_messages').update({ read }).eq('id', id);
   revalidatePath('/admin/mensajes');
+}
+
+/* ---------------- POS Cobros ---------------- */
+
+export interface PosState {
+  ok: boolean;
+  message: string;
+  link?: { id: string; url: string; concept: string; amount: number; customerName: string | null; customerPhone: string | null };
+}
+
+export async function createPaymentLink(_prev: PosState, fd: FormData): Promise<PosState> {
+  const { db, user } = await requireAdmin();
+  const concept = str(fd, 'concept').slice(0, 120);
+  const amount = parsePrice(str(fd, 'amount'));
+  const customerName = str(fd, 'customer_name').slice(0, 120) || null;
+  const customerPhone = str(fd, 'customer_phone').replace(/[^\d+]/g, '').slice(0, 20) || null;
+  const note = str(fd, 'note').slice(0, 500) || null;
+
+  if (!concept) return { ok: false, message: 'Escribe el concepto del cobro.' };
+  if (amount === null || amount < 5) return { ok: false, message: 'El monto debe ser de al menos Q5.00 (mínimo de Recurrente).' };
+  if (amount > 100000) return { ok: false, message: 'El monto es demasiado alto. Revisa la cantidad.' };
+  if (!recurrenteConfigured()) return { ok: false, message: 'Falta configurar la llave de Recurrente en Vercel.' };
+
+  const { data: row, error } = await db
+    .from('payment_links')
+    .insert({ concept, amount, customer_name: customerName, customer_phone: customerPhone, note, created_by: user.email ?? null })
+    .select('id')
+    .single();
+  if (error || !row) return { ok: false, message: `No se pudo guardar el cobro: ${error?.message ?? 'error desconocido'}` };
+
+  const site = await siteUrl();
+  try {
+    const checkout = await createCheckout({
+      items: [{ name: concept, amount_in_cents: Math.round(amount * 100), quantity: 1 }],
+      successUrl: `${site}/pago/gracias?cobro=${row.id}`,
+      cancelUrl: `${site}/pago/cancelado`,
+      metadata: { payment_link_id: row.id },
+    });
+    await db.from('payment_links').update({ recurrente_checkout_id: checkout.id || null, checkout_url: checkout.checkoutUrl }).eq('id', row.id);
+    revalidatePath('/admin/cobros');
+    return {
+      ok: true,
+      message: 'Link de cobro creado.',
+      link: { id: row.id, url: checkout.checkoutUrl, concept, amount, customerName, customerPhone },
+    };
+  } catch (e) {
+    await db.from('payment_links').update({ status: 'fallido' }).eq('id', row.id);
+    return { ok: false, message: `Recurrente no generó el link: ${e instanceof Error ? e.message : 'error'}` };
+  }
+}
+
+export async function cancelPaymentLink(id: string) {
+  const { db } = await requireAdmin();
+  await db.from('payment_links').update({ status: 'cancelado' }).eq('id', id).eq('status', 'pendiente');
+  revalidatePath('/admin/cobros');
+}
+
+export async function verifyPaymentLink(id: string) {
+  await requireAdmin();
+  await reconcileLink(id);
+  revalidatePath('/admin/cobros');
 }
