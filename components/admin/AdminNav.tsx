@@ -9,6 +9,7 @@ const ITEMS = [
   { href: '/admin/colaboraciones', label: 'Colaboraciones' },
   { href: '/admin/productos', label: 'Productos' },
   { href: '/admin/pedidos', label: 'Pedidos' },
+  { href: '/admin/cobros', label: 'POS Cobros' },
   { href: '/admin/mensajes', label: 'Mensajes' },
 ];
 
