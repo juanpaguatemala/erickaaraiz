@@ -5,6 +5,8 @@ import { AddToCartButton, ProductImage } from '@/components/ProductCard';
 import { getProductBySlug, getSettings } from '@/lib/data';
 import { formatGTQ } from '@/lib/format';
 import { formatDescription } from '@/lib/description';
+import { transferEnabled } from '@/lib/payments';
+import { ProductExtras } from '@/components/ProductExtras';
 import { unitPrice } from '@/lib/pricing';
 import { AVAILABILITY_LABEL } from '@/lib/types';
 
@@ -50,6 +52,10 @@ export default async function ProductPage({ params }: PageProps<'/tienda/[slug]'
             Recoge gratis en zona 13 o recíbelo por Forza o Cargo Expreso
             {settings.shipping.freeShippingFrom > 0 && <>. Envío gratis en compras desde {formatGTQ(settings.shipping.freeShippingFrom)}</>}.
           </p>
+          {transferEnabled(settings.payments) && settings.payments.transferDiscount > 0 && (
+            <p className="mt-2 text-[15px] text-ciruela-700">Paga por transferencia y obtén {settings.payments.transferDiscount} % de descuento.</p>
+          )}
+          <ProductExtras productName={product.name} whatsapp={settings.payments.whatsapp} />
           {product.description && (
             <div className="mt-10 border-t border-beige-100 pt-8">
               <h2 className="text-[24px]">Descripción</h2>
