@@ -18,18 +18,19 @@ export default async function AdminProducts({ searchParams }: PageProps<'/admin/
 
   let query = db
     .from('products')
-    .select('id, name, provider_price, sale_price, availability, active, featured_rank, images, category:product_categories(name)', { count: 'exact' })
+    .select('id, name, provider_price, sale_price, availability, active, featured_rank, images, category_id, category:product_categories(name)', { count: 'exact' })
     .order('updated_at', { ascending: false })
     .range((page - 1) * PAGE, page * PAGE - 1);
   if (q) query = query.ilike('name', `%${q.replace(/[%_,()]/g, ' ')}%`);
 
-  const [{ data, count }, { data: settingsRows }, { data: featuredRows }] = await Promise.all([
+  const [{ data, count }, { data: settingsRows }, { data: featuredRows }, { data: catRows }] = await Promise.all([
     query,
     db.from('site_settings').select('key, value'),
     db.from('products').select('id, name, featured_rank').not('featured_rank', 'is', null).order('featured_rank'),
+    db.from('product_categories').select('id, name').order('sort_order').order('name'),
   ]);
   const pricing = mergeSettings(settingsRows).commerce;
-  const rows = (data ?? []) as unknown as { id: string; name: string; provider_price: number; sale_price: number | null; availability: Availability; active: boolean; featured_rank: number | null; images: string[]; category: { name: string } | null }[];
+  const rows = (data ?? []) as unknown as { id: string; name: string; provider_price: number; sale_price: number | null; availability: Availability; active: boolean; featured_rank: number | null; images: string[]; category_id: number | null; category: { name: string } | null }[];
   const pages = Math.ceil((count ?? 0) / PAGE);
   const featuredBySlot = new Map((featuredRows ?? []).map((f) => [f.featured_rank as number, f.name as string]));
 
@@ -66,10 +67,14 @@ export default async function AdminProducts({ searchParams }: PageProps<'/admin/
           ) : (
             <ProductTable
               key={`${q}-${page}`}
+              categories={(catRows ?? []) as { id: number; name: string }[]}
               rows={rows.map((p) => ({
                 id: p.id,
                 name: p.name,
                 category: p.category?.name ?? 'Sin categoría',
+                categoryId: p.category_id,
+                fixedPrice: p.sale_price == null ? null : Number(p.sale_price),
+                markupPrice: formatGTQ(unitPrice(Number(p.provider_price), null, pricing)),
                 image: p.images[0] ?? null,
                 provider: formatGTQ(Number(p.provider_price)),
                 sale: formatGTQ(unitPrice(Number(p.provider_price), p.sale_price == null ? null : Number(p.sale_price), pricing)),
