@@ -6,6 +6,7 @@ import { getSettings } from '@/lib/data';
 import { orderTotals } from '@/lib/pricing';
 import { METHOD_LABEL, shippingCents } from '@/lib/shipping';
 import { transferDiscountCents, transferEnabled } from '@/lib/payments';
+import { parseSemillaProducts, semillaTotals, SIZE_LABEL } from '@/lib/semilla';
 import { clientIp, rateLimit } from '@/lib/rate-limit';
 import { createCheckout, recurrenteConfigured } from '@/lib/recurrente';
 import { siteUrl } from '@/lib/site';
@@ -230,5 +231,137 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutResul
     console.error('[recurrente]', e);
     await db.from('orders').update({ status: 'fallido' }).eq('id', order.id);
     return { ok: false, message: 'No se pudo abrir la página de pago. Intenta de nuevo en unos minutos.' };
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Semilla Mía                                                         */
+/* ------------------------------------------------------------------ */
+
+const semillaSchema = z
+  .object({
+    items: z
+      .array(z.object({ productId: z.string().min(1).max(80), size: z.enum(['oz4', 'lb']), quantity: z.number().int().min(1).max(200) }))
+      .min(1, 'Elige al menos un producto.')
+      .max(60),
+    delivery: z.enum(['recoger', 'forza', 'cargo']),
+    payment: z.enum(['tarjeta', 'transferencia']),
+    customer: z.object({
+      customer_name: z.string().trim().min(3, 'Escribe tu nombre completo.').max(120),
+      email,
+      phone: z.string().trim().min(8, 'Escribe un teléfono de 8 dígitos.').max(30).regex(/^[\d\s+()-]+$/, 'Usa solo números.'),
+      address: z.string().trim().max(300).optional().default(''),
+      department: z.string().trim().max(60).optional().default(''),
+      municipality: z.string().trim().max(80).optional().default(''),
+      notes: z.string().trim().max(500).optional().default(''),
+    }),
+  })
+  .superRefine((v, ctx) => {
+    if (v.delivery === 'recoger') return;
+    if (v.customer.address.length < 8) ctx.addIssue({ code: 'custom', path: ['customer', 'address'], message: 'Escribe la dirección de entrega.' });
+    if (v.customer.department.length < 3) ctx.addIssue({ code: 'custom', path: ['customer', 'department'], message: 'Elige el departamento.' });
+    if (v.customer.municipality.length < 2) ctx.addIssue({ code: 'custom', path: ['customer', 'municipality'], message: 'Escribe el municipio.' });
+  });
+
+export type SemillaInput = z.input<typeof semillaSchema>;
+
+/** Crea un pedido de Semilla Mía. Precios y mínimo se calculan siempre en el servidor. */
+export async function startSemillaOrder(input: SemillaInput): Promise<CheckoutResult> {
+  const parsed = semillaSchema.safeParse(input);
+  if (!parsed.success) {
+    const errors = Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[i.path.length - 1]), i.message]));
+    return { ok: false, message: parsed.error.issues[0]?.path[0] === 'items' ? 'Elige al menos un producto.' : 'Revisa tus datos.', errors };
+  }
+  const limited = await guard('semilla', 8);
+  if (limited) return { ok: false, message: limited };
+
+  const { items, customer, delivery, payment } = parsed.data;
+  const settings = await getSettings();
+  const cfg = settings.semilla;
+  if (cfg.enabled === 'no') return { ok: false, message: 'Los pedidos de Semilla Mía están pausados por ahora.' };
+  const byCard = payment === 'tarjeta';
+  if (byCard && !recurrenteConfigured()) return { ok: false, message: 'El pago con tarjeta no está disponible. Elige transferencia.' };
+  if (!byCard && !transferEnabled(settings.payments)) return { ok: false, message: 'El pago por transferencia no está disponible. Elige tarjeta.' };
+
+  const products = parseSemillaProducts(cfg.products);
+  const base = semillaTotals(products, items, cfg.cardSurcharge);
+  if (base.lines.length !== items.length) return { ok: false, message: 'Algunos productos cambiaron. Recarga la página e intenta de nuevo.' };
+  const minCents = Math.round(cfg.minOrder * 100);
+  if (base.subtotalCents < minCents) return { ok: false, message: `El pedido mínimo es de Q${cfg.minOrder.toFixed(2)} en productos.` };
+
+  const shipC = shippingCents(delivery, customer.department, base.subtotalCents, settings.shipping);
+  if (shipC === null) return { ok: false, message: 'Esa opción de entrega no está disponible. Elige otra.' };
+  const totals = semillaTotals(products, items, cfg.cardSurcharge, shipC, byCard);
+  const isPickup = delivery === 'recoger';
+  const totalCents = totals.subtotalCents + shipC + totals.surchargeCents;
+
+  const db = serviceClient();
+  const { data: order, error: orderErr } = await db
+    .from('orders')
+    .insert({
+      store: 'semilla',
+      customer_name: customer.customer_name,
+      email: customer.email,
+      phone: customer.phone,
+      address: isPickup ? null : customer.address,
+      department: isPickup ? null : customer.department,
+      municipality: isPickup ? null : customer.municipality,
+      notes: customer.notes || null,
+      delivery_method: delivery,
+      payment_method: payment,
+      subtotal: totals.subtotalCents / 100,
+      shipping: shipC / 100,
+      surcharge: totals.surchargeCents / 100,
+      discount: 0,
+      total: totalCents / 100,
+    })
+    .select('id, order_number')
+    .single();
+  if (orderErr || !order) {
+    console.error('[semilla pedido]', orderErr);
+    return { ok: false, message: 'No se pudo crear el pedido. Intenta de nuevo.' };
+  }
+
+  const { error: itemsErr } = await db.from('order_items').insert(
+    totals.lines.map((l) => ({
+      order_id: order.id,
+      product_id: null,
+      product_name: `Semilla Mía – ${l.product.name} (${SIZE_LABEL[l.size]})`,
+      provider_url: null,
+      provider_price: 0,
+      unit_price: l.unitCents / 100,
+      quantity: l.quantity,
+      line_total: l.lineCents / 100,
+    })),
+  );
+  if (itemsErr) {
+    console.error('[semilla items]', itemsErr);
+    await db.from('orders').delete().eq('id', order.id);
+    return { ok: false, message: 'No se pudo crear el pedido. Intenta de nuevo.' };
+  }
+
+  if (!byCard) return { ok: true, url: `/pago/transferencia?pedido=${order.id}&tienda=semilla` };
+
+  const site = await siteUrl();
+  try {
+    const checkoutItems: { name: string; amount_in_cents: number; quantity: number }[] = totals.lines.map((l) => ({
+      name: `${l.product.name} (${SIZE_LABEL[l.size]})`.slice(0, 120),
+      amount_in_cents: l.unitCents,
+      quantity: l.quantity,
+    }));
+    if (shipC > 0) checkoutItems.push({ name: METHOD_LABEL[delivery], amount_in_cents: shipC, quantity: 1 });
+    if (totals.surchargeCents > 0) checkoutItems.push({ name: `Cargo por pago con tarjeta (${cfg.cardSurcharge} %)`, amount_in_cents: totals.surchargeCents, quantity: 1 });
+    const checkout = await createCheckout({
+      items: checkoutItems,
+      successUrl: `${site}/checkout/exito?pedido=${order.id}&tienda=semilla`,
+      cancelUrl: `${site}/semilla-mia?cancelado=1`,
+      metadata: { order_id: order.id, order_number: String(order.order_number), store: 'semilla' },
+    });
+    await db.from('orders').update({ recurrente_checkout_id: checkout.id || null }).eq('id', order.id);
+    return { ok: true, url: checkout.checkoutUrl };
+  } catch (e) {
+    console.error('[semilla recurrente]', e);
+    await db.from('orders').update({ status: 'fallido' }).eq('id', order.id);
+    return { ok: false, message: 'No se pudo abrir la página de pago. Intenta de nuevo o elige transferencia.' };
   }
 }
