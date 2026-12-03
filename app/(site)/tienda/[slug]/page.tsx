@@ -46,7 +46,8 @@ export default async function ProductPage({ params }: PageProps<'/tienda/[slug]'
           <p className={`mt-1 ${product.availability === 'agotado' ? 'text-rosa-700' : 'text-tinta-700'}`}>{AVAILABILITY_LABEL[product.availability]}</p>
           <div className="mt-8 max-w-sm"><AddToCartButton product={product} /></div>
           <p className="mt-4 text-[15px] text-tinta-700">
-            Envío a toda Guatemala: {formatGTQ(pricing.shippingFee)} {pricing.shippingMode === 'por_pedido' ? 'por pedido' : 'por producto'}.
+            Recoge gratis en zona 13 o recíbelo por Forza o Cargo Expreso
+            {settings.shipping.freeShippingFrom > 0 && <>. Envío gratis en compras desde {formatGTQ(settings.shipping.freeShippingFrom)}</>}.
           </p>
           {product.description && (
             <div className="mt-10 border-t border-beige-100 pt-8">
