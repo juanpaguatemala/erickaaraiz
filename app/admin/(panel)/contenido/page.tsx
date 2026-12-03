@@ -143,6 +143,20 @@ export default async function ContentPage() {
           </form>
         </Card>
 
+        <Card title="Semilla Mía">
+          <form action={saveSettings.bind(null, 'semilla')} className="grid gap-5">
+            <Checkbox name="enabled" label="Recibir pedidos de Semilla Mía" defaultChecked={s.semilla.enabled !== 'no'} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField name="minOrder" label="Pedido mínimo en productos (Q)" defaultValue={s.semilla.minOrder} inputMode="decimal" help="Pon 0 para no pedir mínimo." />
+              <TextField name="cardSurcharge" label="Recargo por pago con tarjeta (%)" defaultValue={s.semilla.cardSurcharge} inputMode="decimal" help="Por transferencia se cobra el precio normal." />
+            </div>
+            <TextArea name="intro" label="Texto de presentación" defaultValue={s.semilla.intro} rows={2} />
+            <TextArea name="products" label="Productos y precios" defaultValue={s.semilla.products} rows={13}
+              help="Una línea por producto: Nombre | precio bolsa 4 oz | precio libra. Ejemplo: Maní salado | 10 | 30. Deja un precio vacío si no se vende en esa presentación." />
+            <div><SubmitButton /></div>
+          </form>
+        </Card>
+
         <Card title="Opciones de entrega">
           <form action={saveSettings.bind(null, 'shipping')} className="grid gap-6">
             <div className="grid gap-4 rounded-xl border border-beige-100 p-4">
