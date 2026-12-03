@@ -36,3 +36,19 @@ test('precio de venta fijo reemplaza al calculado', async () => {
   const t = orderTotals([{ providerPrice: 100, fixedPrice: 199, quantity: 2 }, { providerPrice: 50, quantity: 1 }]);
   assert.deepEqual([t.subtotal, t.shipping, t.total], [457, 30, 487]);
 });
+
+test('envío según método, departamento y envío gratis', async () => {
+  const { shippingCents, missingForFree, DEFAULT_SHIPPING: s } = await import('../lib/shipping.ts');
+  assert.equal(shippingCents('recoger', 'Petén', 10000, s), 0);
+  assert.equal(shippingCents('forza', 'Guatemala', 10000, s), 3000);
+  assert.equal(shippingCents('forza', 'Petén', 10000, s), 4000);
+  assert.equal(shippingCents('cargo', 'Guatemala', 10000, s), 3500);
+  assert.equal(shippingCents('cargo', 'Quetzaltenango', 10000, s), 4500);
+  assert.equal(shippingCents('cargo', 'Quetzaltenango', 80000, s), 0); // Q800 → gratis
+  assert.equal(shippingCents('forza', 'Petén', 79999, s), 4000);
+  assert.equal(shippingCents('forza', 'Guatemala', 10000, { ...s, forzaEnabled: 'no' }), null);
+  assert.equal(missingForFree(650, s), 150);
+  assert.equal(missingForFree(900, s), 0);
+  const t = orderTotals([{ providerPrice: 100, quantity: 1 }], undefined, 4000);
+  assert.deepEqual([t.subtotal, t.shipping, t.total], [118, 40, 158]);
+});
