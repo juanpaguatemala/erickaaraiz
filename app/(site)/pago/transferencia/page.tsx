@@ -12,7 +12,8 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Pago por transferencia', robots: { index: false } };
 
 export default async function TransferPage({ searchParams }: PageProps<'/pago/transferencia'>) {
-  const { pedido } = await searchParams;
+  const { pedido, tienda } = await searchParams;
+  const semilla = tienda === 'semilla';
   const id = typeof pedido === 'string' && /^[0-9a-f-]{36}$/i.test(pedido) ? pedido : null;
   const [settings, order] = await Promise.all([
     getSettings(),
@@ -43,7 +44,7 @@ export default async function TransferPage({ searchParams }: PageProps<'/pago/tr
 
   return (
     <div className="contenedor max-w-2xl pt-16 md:pt-24">
-      <ClearCart />
+      {!semilla && <ClearCart />}
       <div className="text-center">
         <h1 className="text-[clamp(40px,6vw,64px)]"><span className="manuscrita text-[1.3em]">¡Gracias!</span></h1>
         <div className="mx-auto mt-6 h-px w-24 bg-rosa-300" />
@@ -83,7 +84,7 @@ export default async function TransferPage({ searchParams }: PageProps<'/pago/tr
           </div>
         </>
       )}
-      <p className="mt-10 text-center"><Link href="/tienda" className="text-rosa-700 underline underline-offset-4">Seguir comprando</Link></p>
+      <p className="mt-10 text-center"><Link href={semilla ? '/semilla-mia' : '/tienda'} className="text-rosa-700 underline underline-offset-4">Seguir comprando</Link></p>
     </div>
   );
 }
