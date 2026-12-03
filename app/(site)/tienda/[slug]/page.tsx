@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { AddToCartButton, ProductImage } from '@/components/ProductCard';
 import { getProductBySlug, getSettings } from '@/lib/data';
 import { formatGTQ } from '@/lib/format';
+import { formatDescription } from '@/lib/description';
 import { unitPrice } from '@/lib/pricing';
 import { AVAILABILITY_LABEL } from '@/lib/types';
 
@@ -52,7 +53,17 @@ export default async function ProductPage({ params }: PageProps<'/tienda/[slug]'
           {product.description && (
             <div className="mt-10 border-t border-beige-100 pt-8">
               <h2 className="text-[24px]">Descripción</h2>
-              <p className="texto mt-3 whitespace-pre-line text-tinta-700">{product.description}</p>
+              <div className="texto mt-3 grid gap-2.5 text-tinta-700">
+                {formatDescription(product.description).map((b, i) =>
+                  b.kind === 'heading' ? (
+                    <h3 key={i} className="mt-4 font-serif text-[20px] text-ciruela-800 first:mt-0">{b.text}</h3>
+                  ) : b.kind === 'item' ? (
+                    <p key={i}><strong className="font-medium text-ciruela-800">{b.label}:</strong> {b.text}</p>
+                  ) : (
+                    <p key={i}>{b.text}</p>
+                  ),
+                )}
+              </div>
             </div>
           )}
         </div>
