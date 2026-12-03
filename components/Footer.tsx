@@ -35,7 +35,11 @@ export function Footer({ settings }: { settings: SiteSettings }) {
         )}
       </div>
       <div className="border-t border-white/10 py-5 text-center text-[13px] text-rosa-200/80">
-        © {new Date().getFullYear()} {settings.site.brandName}. Precios en quetzales, envíos a toda Guatemala y pagos seguros con Recurrente.
+        <nav aria-label="Políticas" className="mb-2 flex justify-center gap-5">
+          <Link href="/politicas/garantia" className="hover:text-white">Políticas de garantía</Link>
+          <Link href="/politicas/envios" className="hover:text-white">Políticas de entrega</Link>
+        </nav>
+        © {new Date().getFullYear()} {settings.site.brandName}. Precios en quetzales, envíos a toda Guatemala, pago con tarjeta o transferencia.
       </div>
     </footer>
   );

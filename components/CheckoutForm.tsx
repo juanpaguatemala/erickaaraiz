@@ -2,15 +2,18 @@
 
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
-import { Lock, MapPin, Store, Truck } from 'lucide-react';
+import { Landmark, Lock, MapPin, Store, Truck } from 'lucide-react';
 import { startCheckout } from '@/app/actions';
 import { useCart } from '@/lib/cart';
 import { formatGTQ } from '@/lib/format';
 import { DEPARTAMENTOS } from '@/lib/guatemala';
 import { orderTotals, type PricingConfig } from '@/lib/pricing';
 import { enabledMethods, METHOD_LABEL, missingForFree, shippingCents, type DeliveryMethod, type ShippingSettings } from '@/lib/shipping';
+import { bankAccounts, transferDiscountCents, transferEnabled, type PaymentSettings } from '@/lib/payments';
 
-export function CheckoutForm({ pricing, shipping }: { pricing: PricingConfig; shipping: ShippingSettings }) {
+const noDot = (t: string) => t.trim().replace(/\.+$/, '');
+
+export function CheckoutForm({ pricing, shipping, payments }: { pricing: PricingConfig; shipping: ShippingSettings; payments: PaymentSettings }) {
   const { items, ready, remove } = useCart();
   const [pending, start] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
@@ -18,6 +21,8 @@ export function CheckoutForm({ pricing, shipping }: { pricing: PricingConfig; sh
   const methods = enabledMethods(shipping);
   const [method, setMethod] = useState<DeliveryMethod>(methods.includes('forza') ? 'forza' : methods[0] ?? 'forza');
   const [department, setDepartment] = useState('Guatemala');
+  const [payment, setPayment] = useState<'tarjeta' | 'transferencia'>('tarjeta');
+  const canTransfer = transferEnabled(payments);
 
   if (!ready) return <p className="text-tinta-700">Cargando…</p>;
   if (!items.length) {
@@ -34,12 +39,16 @@ export function CheckoutForm({ pricing, shipping }: { pricing: PricingConfig; sh
   const subtotalCents = Math.round(subtotal * 100);
   const costOf = (m: DeliveryMethod) => shippingCents(m, department, subtotalCents, shipping);
   const shipC = costOf(method) ?? 0;
-  const total = subtotal + shipC / 100;
+  const discountC = payment === 'transferencia' ? transferDiscountCents(subtotalCents, payments.transferDiscount) : 0;
+  const total = (subtotalCents + shipC - discountC) / 100;
+  const transferTotal = (subtotalCents + shipC - transferDiscountCents(subtotalCents, payments.transferDiscount)) / 100;
   const isPickup = method === 'recoger';
   const missing = missingForFree(subtotal, shipping);
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const pay = submitter?.value === 'transferencia' ? 'transferencia' : 'tarjeta';
     const fd = new FormData(e.currentTarget);
     const customer = Object.fromEntries(['customer_name', 'email', 'phone', 'address', 'department', 'municipality', 'notes'].map((k) => [k, String(fd.get(k) ?? '')]));
     setMessage(null);
@@ -48,6 +57,7 @@ export function CheckoutForm({ pricing, shipping }: { pricing: PricingConfig; sh
       const res = await startCheckout({
         items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
         delivery: method,
+        payment: pay,
         customer: customer as never,
       });
       if (res.ok) {
@@ -93,7 +103,7 @@ export function CheckoutForm({ pricing, shipping }: { pricing: PricingConfig; sh
                   </span>
                   <span className="mt-0.5 block text-[14px] text-tinta-700">
                     {m === 'recoger'
-                      ? `${shipping.pickupAddress}. ${shipping.pickupHours}.`
+                      ? `${noDot(shipping.pickupAddress)}. ${noDot(shipping.pickupHours)}.`
                       : c === 0
                         ? 'Envío gratis en tu pedido.'
                         : department === 'Guatemala'
@@ -123,7 +133,7 @@ export function CheckoutForm({ pricing, shipping }: { pricing: PricingConfig; sh
               <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-ciruela-600" />
               <span>
                 Recoges en <strong>{shipping.pickupAddress}</strong>.<br />
-                {shipping.pickupHours}. Te escribiremos cuando tu pedido esté listo.
+                {noDot(shipping.pickupHours)}. Te escribiremos cuando tu pedido esté listo.
               </span>
             </p>
           ) : (
@@ -155,13 +165,60 @@ export function CheckoutForm({ pricing, shipping }: { pricing: PricingConfig; sh
         <dl className="mt-5 grid gap-2 border-t border-rosa-100 pt-5 text-[16px]">
           <div className="flex justify-between"><dt className="text-tinta-700">Subtotal</dt><dd>{formatGTQ(subtotal)}</dd></div>
           <div className="flex justify-between"><dt className="text-tinta-700">{METHOD_LABEL[method]}</dt><dd>{shipC === 0 ? 'Gratis' : formatGTQ(shipC / 100)}</dd></div>
+          {discountC > 0 && (
+            <div className="flex justify-between text-ciruela-700"><dt>Descuento por transferencia ({payments.transferDiscount} %)</dt><dd>− {formatGTQ(discountC / 100)}</dd></div>
+          )}
           <div className="mt-2 flex justify-between border-t border-rosa-100 pt-3 font-serif text-[24px] text-ciruela-800"><dt>Total</dt><dd>{formatGTQ(total)}</dd></div>
         </dl>
         {message && <p role="alert" className="mt-5 rounded-xl bg-rosa-50 px-4 py-3 text-[15px] text-rosa-700">{message}</p>}
-        <button type="submit" className="btn-primario mt-6 w-full" disabled={pending}>
-          <Lock className="h-4 w-4" /> {pending ? 'Abriendo el pago…' : 'Pagar con tarjeta'}
-        </button>
-        <p className="mt-3 text-center text-[14px] text-tinta-700">Se abrirá la página segura de Recurrente. El total se confirma con los precios vigentes.</p>
+
+        {payment === 'tarjeta' ? (
+          <>
+            <button type="submit" name="pay" value="tarjeta" className="btn-primario mt-6 w-full" disabled={pending}>
+              <Lock className="h-4 w-4" /> {pending ? 'Abriendo el pago…' : 'Pagar con tarjeta'}
+            </button>
+            <p className="mt-2 text-center text-[13px] text-tinta-700">Se abrirá la página segura de Recurrente.</p>
+            {canTransfer && (
+              <button
+                type="button"
+                onClick={() => setPayment('transferencia')}
+                disabled={pending}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-ciruela-600 px-5 py-3 font-medium text-ciruela-700 transition-colors hover:bg-rosa-50"
+              >
+                <Landmark className="h-4 w-4" /> Pagar con transferencia
+                {payments.transferDiscount > 0 && <span className="rounded-full bg-champagne-100 px-2 py-0.5 text-[13px]">−{payments.transferDiscount} %</span>}
+              </button>
+            )}
+            {canTransfer && payments.transferDiscount > 0 && (
+              <p className="mt-2 text-center text-[13px] text-tinta-700">Con transferencia pagas {formatGTQ(transferTotal)}.</p>
+            )}
+          </>
+        ) : (
+          <div className="mt-6 rounded-2xl border border-ciruela-600/40 bg-rosa-50/60 p-4">
+            <p className="font-medium text-ciruela-800">Pago por transferencia o depósito</p>
+            <p className="mt-1 text-[14px] text-tinta-700">
+              Transfiere <strong>{formatGTQ(total)}</strong> a cualquiera de estas cuentas. Al confirmar te mostramos tu número de pedido para enviar el comprobante.
+            </p>
+            <ul className="mt-3 grid gap-2">
+              {bankAccounts(payments).map((acc) => (
+                <li key={acc.number} className="rounded-xl bg-white p-3 text-[14px] leading-snug">
+                  <span className="block font-medium text-ciruela-800">{acc.bank}</span>
+                  <span className="block">Cuenta {acc.type.toLowerCase()}: <strong className="tabular-nums">{acc.number}</strong></span>
+                  <span className="block text-tinta-700">{acc.holder}</span>
+                </li>
+              ))}
+            </ul>
+            <button type="submit" name="pay" value="transferencia" className="btn-primario mt-4 w-full" disabled={pending}>
+              {pending ? 'Creando tu pedido…' : 'Confirmar pedido por transferencia'}
+            </button>
+            <button type="button" onClick={() => setPayment('tarjeta')} disabled={pending} className="mt-2 w-full text-center text-[14px] text-rosa-700 underline underline-offset-4">
+              Prefiero pagar con tarjeta
+            </button>
+          </div>
+        )}
+        <p className="mt-4 text-center text-[13px] text-tinta-700">
+          Al comprar aceptas nuestras <a href="/politicas/garantia" target="_blank" className="underline underline-offset-2">políticas de garantía</a> y <a href="/politicas/envios" target="_blank" className="underline underline-offset-2">de entrega</a>.
+        </p>
       </aside>
     </form>
   );
