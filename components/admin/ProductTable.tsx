@@ -4,12 +4,17 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { Trash2 } from 'lucide-react';
-import { deleteProducts, setFeatured } from '@/app/admin/actions';
+import { deleteProducts, quickUpdateProduct, setFeatured } from '@/app/admin/actions';
 
 export interface ProductRow {
   id: string;
   name: string;
   category: string;
+  categoryId: number | null;
+  /** Precio final fijo (si existe), en quetzales. */
+  fixedPrice: number | null;
+  /** Precio calculado con el recargo, para mostrar como sugerencia. */
+  markupPrice: string;
   image: string | null;
   provider: string;
   sale: string;
@@ -18,7 +23,7 @@ export interface ProductRow {
   featuredRank: number | null;
 }
 
-export function ProductTable({ rows }: { rows: ProductRow[] }) {
+export function ProductTable({ rows, categories }: { rows: ProductRow[]; categories: { id: number; name: string }[] }) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
@@ -85,7 +90,7 @@ export function ProductTable({ rows }: { rows: ProductRow[] }) {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[760px] text-left text-[15px]">
+        <table className="w-full min-w-[980px] text-left text-[15px]">
           <thead className="border-b border-beige-100 text-[13px] text-tinta-700">
             <tr>
               <th className="w-10 py-2">
@@ -100,7 +105,8 @@ export function ProductTable({ rows }: { rows: ProductRow[] }) {
               </th>
               <th className="py-2 font-medium">Producto</th>
               <th className="font-medium">Proveedor</th>
-              <th className="font-medium">Venta</th>
+              <th className="font-medium">Precio final</th>
+              <th className="font-medium">Categoría</th>
               <th className="font-medium">Estado</th>
               <th className="font-medium">Favorito</th>
             </tr>
@@ -117,16 +123,15 @@ export function ProductTable({ rows }: { rows: ProductRow[] }) {
                     <Link href={`/admin/productos/${p.id}`} className="flex items-center gap-3 hover:text-rosa-700">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {p.image ? <img src={p.image} alt="" className="h-11 w-11 rounded-lg object-cover" /> : <span className="h-11 w-11 rounded-lg bg-beige-100" />}
-                      <span>
-                        <span className="line-clamp-1">{p.name}</span>
-                        <span className="text-[13px] text-tinta-700/70">{p.category}</span>
-                      </span>
+                      <span className="line-clamp-2 max-w-[300px]">{p.name}</span>
                     </Link>
                   </td>
                   <td className="tabular-nums">{p.provider}</td>
-                  <td className="tabular-nums">
-                    {p.sale}
-                    {p.fixed && <span className="ml-1.5 rounded-full bg-rosa-100 px-2 py-0.5 text-[11px] text-ciruela-700">fijo</span>}
+                  <td className="pr-3">
+                    <PriceCell row={p} />
+                  </td>
+                  <td className="pr-3">
+                    <CategoryCell row={p} categories={categories} />
                   </td>
                   <td className="text-[14px]">{p.status}</td>
                   <td>
@@ -147,6 +152,98 @@ export function ProductTable({ rows }: { rows: ProductRow[] }) {
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+type SaveState = 'idle' | 'saving' | 'saved' | 'error';
+
+function Status({ state, error }: { state: SaveState; error: string | null }) {
+  if (state === 'saving') return <span className="text-[12px] text-tinta-700/70">Guardando…</span>;
+  if (state === 'saved') return <span className="text-[12px] text-emerald-700">Guardado</span>;
+  if (state === 'error') return <span className="text-[12px] text-rosa-700">{error}</span>;
+  return null;
+}
+
+function PriceCell({ row }: { row: ProductRow }) {
+  const router = useRouter();
+  const initial = row.fixedPrice == null ? '' : row.fixedPrice.toFixed(2);
+  const [value, setValue] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const [state, setState] = useState<SaveState>('idle');
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async () => {
+    const v = value.trim();
+    if (v === saved) return;
+    setState('saving');
+    const res = await quickUpdateProduct(row.id, { salePrice: v });
+    if (res.ok) {
+      const norm = v === '' ? '' : (Math.round(Number(v.replace(/[Qq\s]/g, '').replace(',', '.')) * 100) / 100).toFixed(2);
+      setValue(norm);
+      setSaved(norm);
+      setState('saved');
+      router.refresh();
+      setTimeout(() => setState('idle'), 2000);
+    } else {
+      setError(res.message ?? 'No se pudo guardar.');
+      setState('error');
+    }
+  };
+
+  return (
+    <div className="grid gap-0.5">
+      <div className="flex items-center gap-1">
+        <span className="text-[14px] text-tinta-700">Q</span>
+        <input
+          value={value}
+          onChange={(e) => { setValue(e.target.value); if (state === 'error') setState('idle'); }}
+          onBlur={save}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur(); } if (e.key === 'Escape') { setValue(saved); setState('idle'); } }}
+          inputMode="decimal"
+          placeholder={row.markupPrice.replace(/^Q\s?/, '')}
+          className={`campo w-28 py-1.5 text-[14px] tabular-nums ${state === 'error' ? 'border-rosa-500' : ''}`}
+          aria-label={`Precio final de ${row.name}`}
+        />
+      </div>
+      {state === 'idle' ? (
+        <span className="text-[12px] text-tinta-700/70">{value.trim() === '' ? `Con recargo: ${row.markupPrice}` : 'Precio fijo'}</span>
+      ) : (
+        <Status state={state} error={error} />
+      )}
+    </div>
+  );
+}
+
+function CategoryCell({ row, categories }: { row: ProductRow; categories: { id: number; name: string }[] }) {
+  const router = useRouter();
+  const [value, setValue] = useState(row.categoryId == null ? '' : String(row.categoryId));
+  const [state, setState] = useState<SaveState>('idle');
+  const [error, setError] = useState<string | null>(null);
+
+  const change = async (v: string) => {
+    const prev = value;
+    setValue(v);
+    setState('saving');
+    const res = await quickUpdateProduct(row.id, { categoryId: v });
+    if (res.ok) {
+      setState('saved');
+      router.refresh();
+      setTimeout(() => setState('idle'), 2000);
+    } else {
+      setValue(prev);
+      setError(res.message ?? 'No se pudo guardar.');
+      setState('error');
+    }
+  };
+
+  return (
+    <div className="grid gap-0.5">
+      <select value={value} onChange={(e) => change(e.target.value)} className="campo w-44 py-1.5 text-[14px]" aria-label={`Categoría de ${row.name}`}>
+        <option value="">Sin categoría</option>
+        {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select>
+      <Status state={state} error={error} />
     </div>
   );
 }
