@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { z } from 'zod';
 import { getSettings } from '@/lib/data';
 import { orderTotals } from '@/lib/pricing';
+import { METHOD_LABEL, shippingCents } from '@/lib/shipping';
 import { clientIp, rateLimit } from '@/lib/rate-limit';
 import { createCheckout, recurrenteConfigured } from '@/lib/recurrente';
 import { siteUrl } from '@/lib/site';
@@ -86,18 +87,26 @@ export async function submitBrandInquiry(_prev: FormState, fd: FormData): Promis
 /* Pago                                                                */
 /* ------------------------------------------------------------------ */
 
-const checkoutSchema = z.object({
-  items: z.array(z.object({ productId: z.string().uuid(), quantity: z.number().int().min(1).max(20) })).min(1).max(50),
-  customer: z.object({
-    customer_name: z.string().trim().min(3, 'Escribe tu nombre completo.').max(120),
-    email,
-    phone: z.string().trim().min(8, 'Escribe un teléfono de 8 dígitos.').max(30).regex(/^[\d\s+()-]+$/, 'Usa solo números.'),
-    address: z.string().trim().min(8, 'Escribe la dirección de entrega.').max(300),
-    department: z.string().trim().min(3, 'Elige el departamento.').max(60),
-    municipality: z.string().trim().min(2, 'Escribe el municipio.').max(80),
-    notes: z.string().trim().max(500).optional().default(''),
-  }),
-});
+const checkoutSchema = z
+  .object({
+    items: z.array(z.object({ productId: z.string().uuid(), quantity: z.number().int().min(1).max(20) })).min(1).max(50),
+    delivery: z.enum(['recoger', 'forza', 'cargo']),
+    customer: z.object({
+      customer_name: z.string().trim().min(3, 'Escribe tu nombre completo.').max(120),
+      email,
+      phone: z.string().trim().min(8, 'Escribe un teléfono de 8 dígitos.').max(30).regex(/^[\d\s+()-]+$/, 'Usa solo números.'),
+      address: z.string().trim().max(300).optional().default(''),
+      department: z.string().trim().max(60).optional().default(''),
+      municipality: z.string().trim().max(80).optional().default(''),
+      notes: z.string().trim().max(500).optional().default(''),
+    }),
+  })
+  .superRefine((v, ctx) => {
+    if (v.delivery === 'recoger') return;
+    if (v.customer.address.length < 8) ctx.addIssue({ code: 'custom', path: ['customer', 'address'], message: 'Escribe la dirección de entrega.' });
+    if (v.customer.department.length < 3) ctx.addIssue({ code: 'custom', path: ['customer', 'department'], message: 'Elige el departamento.' });
+    if (v.customer.municipality.length < 2) ctx.addIssue({ code: 'custom', path: ['customer', 'municipality'], message: 'Escribe el municipio.' });
+  });
 
 export type CheckoutInput = z.input<typeof checkoutSchema>;
 export type CheckoutResult = { ok: true; url: string } | { ok: false; message: string; errors?: Record<string, string>; removed?: string[] };
@@ -112,7 +121,7 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutResul
   if (limited) return { ok: false, message: limited };
   if (!recurrenteConfigured()) return { ok: false, message: 'Los pagos en línea aún no están activos. Escríbeme por WhatsApp para completar tu pedido.' };
 
-  const { items, customer } = parsed.data;
+  const { items, customer, delivery } = parsed.data;
   const db = serviceClient();
   const settings = await getSettings();
 
@@ -137,18 +146,32 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutResul
   }
 
   const lines = items.map((i) => ({ ...i, product: byId.get(i.productId)! }));
-  const totals = orderTotals(
-    lines.map((l) => ({
-      providerPrice: Number(l.product.provider_price),
-      fixedPrice: l.product.sale_price == null ? null : Number(l.product.sale_price),
-      quantity: l.quantity,
-    })),
-    settings.commerce,
-  );
+  const priced = lines.map((l) => ({
+    providerPrice: Number(l.product.provider_price),
+    fixedPrice: l.product.sale_price == null ? null : Number(l.product.sale_price),
+    quantity: l.quantity,
+  }));
+  const subtotalCents = Math.round(orderTotals(priced, settings.commerce, 0).subtotal * 100);
+  const shipCents = shippingCents(delivery, customer.department, subtotalCents, settings.shipping);
+  if (shipCents === null) return { ok: false, message: 'Esa opción de entrega no está disponible. Elige otra.' };
+  const totals = orderTotals(priced, settings.commerce, shipCents);
+  const isPickup = delivery === 'recoger';
 
   const { data: order, error: orderErr } = await db
     .from('orders')
-    .insert({ ...customer, notes: customer.notes || null, subtotal: totals.subtotal, shipping: totals.shipping, total: totals.total })
+    .insert({
+      customer_name: customer.customer_name,
+      email: customer.email,
+      phone: customer.phone,
+      address: isPickup ? null : customer.address,
+      department: isPickup ? null : customer.department,
+      municipality: isPickup ? null : customer.municipality,
+      notes: customer.notes || null,
+      delivery_method: delivery,
+      subtotal: totals.subtotal,
+      shipping: totals.shipping,
+      total: totals.total,
+    })
     .select('id, order_number')
     .single();
   if (orderErr || !order) {
@@ -182,7 +205,7 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutResul
       quantity: l.quantity,
       ...(l.product.images?.[0] ? { image_url: l.product.images[0] as string } : {}),
     }));
-    if (totals.shipping > 0) checkoutItems.push({ name: 'Envío a domicilio', amount_in_cents: Math.round(totals.shipping * 100), quantity: 1 });
+    if (totals.shipping > 0) checkoutItems.push({ name: METHOD_LABEL[delivery], amount_in_cents: Math.round(totals.shipping * 100), quantity: 1 });
 
     const checkout = await createCheckout({
       items: checkoutItems,
