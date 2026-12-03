@@ -1,11 +1,11 @@
 import { saveSettings } from '@/app/admin/actions';
 import { ImageUpload } from '@/components/admin/ImageUpload';
 import { SubmitButton } from '@/components/admin/SubmitButton';
-import { Card, PageTitle, TextArea, TextField } from '@/components/admin/ui';
+import { Card, Checkbox, PageTitle, TextArea, TextField } from '@/components/admin/ui';
 import { requireAdmin } from '@/lib/admin-auth';
 import { mergeSettings } from '@/lib/settings';
 import { formatGTQ } from '@/lib/format';
-import { priceWithShipping, salePrice } from '@/lib/pricing';
+import { salePrice } from '@/lib/pricing';
 
 export default async function ContentPage() {
   const { db } = await requireAdmin();
@@ -111,21 +111,44 @@ export default async function ContentPage() {
           </form>
         </Card>
 
-        <Card title="Precios y envío">
+        <Card title="Precios">
           <form action={saveSettings.bind(null, 'commerce')} className="grid gap-5 sm:grid-cols-3">
             <TextField name="markupPercent" label="Recargo comercial (%)" defaultValue={s.commerce.markupPercent} inputMode="decimal" />
-            <TextField name="shippingFee" label="Envío (Q)" defaultValue={s.commerce.shippingFee} inputMode="decimal" />
-            <div>
-              <label htmlFor="shippingMode" className="etiqueta">Cobro del envío</label>
-              <select id="shippingMode" name="shippingMode" defaultValue={s.commerce.shippingMode} className="campo">
-                <option value="por_pedido">Una vez por pedido</option>
-                <option value="por_producto">Por cada producto</option>
-              </select>
-            </div>
-            <p className="text-[14px] text-tinta-700 sm:col-span-3">
-              Ejemplo con la configuración actual: precio del proveedor Q100.00 → precio de venta {formatGTQ(salePrice(100, s.commerce))} → con envío {formatGTQ(priceWithShipping(100, s.commerce))}.
+            <input type="hidden" name="shippingFee" value={s.commerce.shippingFee} />
+            <input type="hidden" name="shippingMode" value={s.commerce.shippingMode} />
+            <p className="text-[14px] text-tinta-700 sm:col-span-2 sm:self-end">
+              Ejemplo: precio del proveedor Q100.00 → precio de venta {formatGTQ(salePrice(100, s.commerce))}. Los productos con «Precio final» no usan este recargo.
             </p>
             <div className="sm:col-span-3"><SubmitButton /></div>
+          </form>
+        </Card>
+
+        <Card title="Opciones de entrega">
+          <form action={saveSettings.bind(null, 'shipping')} className="grid gap-6">
+            <div className="grid gap-4 rounded-xl border border-beige-100 p-4">
+              <Checkbox name="pickupEnabled" label="Recoger en tienda (gratis)" defaultChecked={s.shipping.pickupEnabled !== 'no'} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField name="pickupAddress" label="Dirección" defaultValue={s.shipping.pickupAddress} />
+                <TextField name="pickupHours" label="Horario" defaultValue={s.shipping.pickupHours} />
+              </div>
+            </div>
+            <div className="grid gap-4 rounded-xl border border-beige-100 p-4">
+              <Checkbox name="forzaEnabled" label="Envío por Forza" defaultChecked={s.shipping.forzaEnabled !== 'no'} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField name="forzaCapital" label="Departamento de Guatemala (Q)" defaultValue={s.shipping.forzaCapital} inputMode="decimal" />
+                <TextField name="forzaDepartamentos" label="Otros departamentos (Q)" defaultValue={s.shipping.forzaDepartamentos} inputMode="decimal" />
+              </div>
+            </div>
+            <div className="grid gap-4 rounded-xl border border-beige-100 p-4">
+              <Checkbox name="cargoEnabled" label="Envío por Cargo Expreso" defaultChecked={s.shipping.cargoEnabled !== 'no'} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField name="cargoCapital" label="Departamento de Guatemala (Q)" defaultValue={s.shipping.cargoCapital} inputMode="decimal" />
+                <TextField name="cargoDepartamentos" label="Otros departamentos (Q)" defaultValue={s.shipping.cargoDepartamentos} inputMode="decimal" />
+              </div>
+            </div>
+            <TextField name="freeShippingFrom" label="Envío gratis desde (Q)" defaultValue={s.shipping.freeShippingFrom} inputMode="decimal"
+              help="Subtotal a partir del cual Forza y Cargo Expreso son gratis. Pon 0 para no ofrecer envío gratis." />
+            <div><SubmitButton /></div>
           </form>
         </Card>
       </div>
