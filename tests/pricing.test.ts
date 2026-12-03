@@ -52,3 +52,13 @@ test('envío según método, departamento y envío gratis', async () => {
   const t = orderTotals([{ providerPrice: 100, quantity: 1 }], undefined, 4000);
   assert.deepEqual([t.subtotal, t.shipping, t.total], [118, 40, 158]);
 });
+
+test('descuento por transferencia y enlace de WhatsApp', async () => {
+  const { transferDiscountCents, whatsappLink, bankAccounts, DEFAULT_PAYMENTS } = await import('../lib/payments.ts');
+  assert.equal(transferDiscountCents(65000, 5), 3250); // Q650 → Q32.50
+  assert.equal(transferDiscountCents(12345, 5), 617);
+  assert.equal(transferDiscountCents(10000, 0), 0);
+  assert.equal(transferDiscountCents(10000, 90), 5000); // tope 50 %
+  assert.equal(whatsappLink('+502 3758-8450', 'Hola á'), 'https://wa.me/50237588450?text=Hola%20%C3%A1');
+  assert.equal(bankAccounts({ ...DEFAULT_PAYMENTS, bank2Number: '' }).length, 1);
+});
