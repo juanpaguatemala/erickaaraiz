@@ -1,5 +1,6 @@
 import { DEFAULT_PRICING, type PricingConfig } from './pricing';
 import { DEFAULT_SHIPPING, normalizeShipping, type ShippingSettings } from './shipping';
+import { DEFAULT_PAYMENTS, normalizePayments, type PaymentSettings } from './payments';
 
 /** Todo el texto editable del sitio. Vacío = la sección no se muestra. Nada inventado. */
 export interface SiteSettings {
@@ -34,6 +35,8 @@ export interface SiteSettings {
   commerce: PricingConfig;
   /** Opciones de entrega y sus tarifas. */
   shipping: ShippingSettings;
+  /** Pago por transferencia y WhatsApp de ventas. */
+  payments: PaymentSettings;
   collab: { intro: string };
   mediakit: { url: string; note: string };
   /** Cifras de la sección "Sobre mí" en inicio. Solo datos reales; vacías = no se muestran. */
@@ -60,6 +63,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   social: { instagram: '', facebook: '', tiktok: '', youtube: '', whatsapp: '', email: '' },
   commerce: DEFAULT_PRICING,
   shipping: DEFAULT_SHIPPING,
+  payments: DEFAULT_PAYMENTS,
   collab: { intro: '' },
   mediakit: { url: '', note: '' },
   highlights: { stat1Value: '', stat1Label: '', stat2Value: '', stat2Label: '', stat3Value: '', stat3Label: '' },
@@ -96,6 +100,7 @@ export function mergeSettings(rows: { key: string; value: unknown }[] | null | u
   c.shippingFee = Number.isFinite(Number(c.shippingFee)) ? Number(c.shippingFee) : DEFAULT_PRICING.shippingFee;
   c.shippingMode = c.shippingMode === 'por_producto' ? 'por_producto' : 'por_pedido';
   out.shipping = normalizeShipping(out.shipping);
+  out.payments = normalizePayments(out.payments);
   return out;
 }
 
