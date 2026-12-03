@@ -57,7 +57,11 @@ export interface OrderTotals {
   lines: { unitPrice: number; lineTotal: number }[];
 }
 
-export function orderTotals(lines: PricedLine[], cfg: PricingConfig = DEFAULT_PRICING): OrderTotals {
+/**
+ * Totales del pedido. Si se pasa `shippingOverrideCents` (según el método de entrega elegido), se usa ese envío;
+ * si no, se usa la tarifa fija de la configuración.
+ */
+export function orderTotals(lines: PricedLine[], cfg: PricingConfig = DEFAULT_PRICING, shippingOverrideCents?: number): OrderTotals {
   let subtotalC = 0;
   let units = 0;
   const out = lines.map((l) => {
@@ -68,7 +72,8 @@ export function orderTotals(lines: PricedLine[], cfg: PricingConfig = DEFAULT_PR
     return { unitPrice: fromCents(unitC), lineTotal: fromCents(lineC) };
   });
   const feeC = toCents(cfg.shippingFee);
-  const shippingC = lines.length === 0 ? 0 : cfg.shippingMode === 'por_producto' ? feeC * units : feeC;
+  const shippingC =
+    lines.length === 0 ? 0 : shippingOverrideCents !== undefined ? shippingOverrideCents : cfg.shippingMode === 'por_producto' ? feeC * units : feeC;
   return { subtotal: fromCents(subtotalC), shipping: fromCents(shippingC), total: fromCents(subtotalC + shippingC), lines: out };
 }
 
