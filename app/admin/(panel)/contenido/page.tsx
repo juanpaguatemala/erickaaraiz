@@ -123,6 +123,26 @@ export default async function ContentPage() {
           </form>
         </Card>
 
+        <Card title="Pago por transferencia y WhatsApp">
+          <form action={saveSettings.bind(null, 'payments')} className="grid gap-6">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Checkbox name="transferEnabled" label="Ofrecer pago por transferencia" defaultChecked={s.payments.transferEnabled !== 'no'} />
+              <TextField name="transferDiscount" label="Descuento por transferencia (%)" defaultValue={s.payments.transferDiscount} inputMode="decimal" help="Se aplica sobre los productos, no sobre el envío. Pon 0 para no dar descuento." />
+            </div>
+            {[1, 2].map((n) => (
+              <div key={n} className="grid gap-4 rounded-xl border border-beige-100 p-4 sm:grid-cols-2">
+                <TextField name={`bank${n}Name`} label={`Cuenta ${n}: banco`} defaultValue={s.payments[`bank${n}Name` as 'bank1Name']} />
+                <TextField name={`bank${n}Type`} label="Tipo de cuenta" defaultValue={s.payments[`bank${n}Type` as 'bank1Type']} />
+                <TextField name={`bank${n}Number`} label="Número de cuenta" defaultValue={s.payments[`bank${n}Number` as 'bank1Number']} help={n === 2 ? 'Déjalo vacío para mostrar solo una cuenta.' : undefined} />
+                <TextField name={`bank${n}Holder`} label="A nombre de" defaultValue={s.payments[`bank${n}Holder` as 'bank1Holder']} />
+              </div>
+            ))}
+            <TextField name="whatsapp" label="WhatsApp de ventas (con código de país)" defaultValue={s.payments.whatsapp} inputMode="tel"
+              help="Ejemplo: 50237588450. Se usa en «¿Le urge la entrega?» y para enviar comprobantes." />
+            <div><SubmitButton /></div>
+          </form>
+        </Card>
+
         <Card title="Opciones de entrega">
           <form action={saveSettings.bind(null, 'shipping')} className="grid gap-6">
             <div className="grid gap-4 rounded-xl border border-beige-100 p-4">
