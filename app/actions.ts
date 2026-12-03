@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { getSettings } from '@/lib/data';
 import { orderTotals } from '@/lib/pricing';
 import { METHOD_LABEL, shippingCents } from '@/lib/shipping';
+import { transferDiscountCents, transferEnabled } from '@/lib/payments';
 import { clientIp, rateLimit } from '@/lib/rate-limit';
 import { createCheckout, recurrenteConfigured } from '@/lib/recurrente';
 import { siteUrl } from '@/lib/site';
@@ -91,6 +92,7 @@ const checkoutSchema = z
   .object({
     items: z.array(z.object({ productId: z.string().uuid(), quantity: z.number().int().min(1).max(20) })).min(1).max(50),
     delivery: z.enum(['recoger', 'forza', 'cargo']),
+    payment: z.enum(['tarjeta', 'transferencia']).default('tarjeta'),
     customer: z.object({
       customer_name: z.string().trim().min(3, 'Escribe tu nombre completo.').max(120),
       email,
@@ -119,11 +121,13 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutResul
   }
   const limited = await guard('pago', 8);
   if (limited) return { ok: false, message: limited };
-  if (!recurrenteConfigured()) return { ok: false, message: 'Los pagos en línea aún no están activos. Escríbeme por WhatsApp para completar tu pedido.' };
 
-  const { items, customer, delivery } = parsed.data;
+  const { items, customer, delivery, payment } = parsed.data;
   const db = serviceClient();
   const settings = await getSettings();
+  const byTransfer = payment === 'transferencia';
+  if (byTransfer && !transferEnabled(settings.payments)) return { ok: false, message: 'El pago por transferencia no está disponible. Elige pagar con tarjeta.' };
+  if (!byTransfer && !recurrenteConfigured()) return { ok: false, message: 'Los pagos en línea aún no están activos. Escríbeme por WhatsApp para completar tu pedido.' };
 
   // Precios SIEMPRE desde la base de datos, nunca desde el navegador.
   const { data: products, error } = await db
@@ -156,6 +160,8 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutResul
   if (shipCents === null) return { ok: false, message: 'Esa opción de entrega no está disponible. Elige otra.' };
   const totals = orderTotals(priced, settings.commerce, shipCents);
   const isPickup = delivery === 'recoger';
+  const discount = byTransfer ? transferDiscountCents(subtotalCents, settings.payments.transferDiscount) / 100 : 0;
+  const total = Math.round((totals.total - discount) * 100) / 100;
 
   const { data: order, error: orderErr } = await db
     .from('orders')
@@ -168,9 +174,11 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutResul
       municipality: isPickup ? null : customer.municipality,
       notes: customer.notes || null,
       delivery_method: delivery,
+      payment_method: payment,
       subtotal: totals.subtotal,
       shipping: totals.shipping,
-      total: totals.total,
+      discount,
+      total,
     })
     .select('id, order_number')
     .single();
@@ -196,6 +204,9 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutResul
     await db.from('orders').delete().eq('id', order.id);
     return { ok: false, message: 'No se pudo crear el pedido. Intenta de nuevo.' };
   }
+
+  // Transferencia: el pedido queda pendiente y se muestran las cuentas para pagar.
+  if (byTransfer) return { ok: true, url: `/pago/transferencia?pedido=${order.id}` };
 
   const site = await siteUrl();
   try {
