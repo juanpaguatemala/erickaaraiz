@@ -5,24 +5,33 @@ import { Minus, Plus, Trash2 } from 'lucide-react';
 import { useCart } from '@/lib/cart';
 import { formatGTQ } from '@/lib/format';
 import { orderTotals, type PricingConfig } from '@/lib/pricing';
+import { enabledMethods, missingForFree, type ShippingSettings } from '@/lib/shipping';
 import { ProductImage } from './ProductCard';
 
-export function CartSummary({ pricing }: { pricing: PricingConfig }) {
+export function CartSummary({ pricing, shipping }: { pricing: PricingConfig; shipping: ShippingSettings }) {
   const { items } = useCart();
-  const t = orderTotals(items.map((i) => ({ providerPrice: i.providerPrice, fixedPrice: i.fixedPrice, quantity: i.quantity })), pricing);
+  const t = orderTotals(items.map((i) => ({ providerPrice: i.providerPrice, fixedPrice: i.fixedPrice, quantity: i.quantity })), pricing, 0);
+  const missing = missingForFree(t.subtotal, shipping);
+  const methods = enabledMethods(shipping);
   return (
-    <dl className="grid gap-2 text-[16px]">
-      <div className="flex justify-between"><dt className="text-tinta-700">Subtotal</dt><dd>{formatGTQ(t.subtotal)}</dd></div>
-      <div className="flex justify-between">
-        <dt className="text-tinta-700">Envío {pricing.shippingMode === 'por_producto' ? '(por producto)' : ''}</dt>
-        <dd>{formatGTQ(t.shipping)}</dd>
-      </div>
-      <div className="mt-2 flex justify-between border-t border-beige-200 pt-3 font-serif text-[24px] text-tinta-900"><dt>Total</dt><dd>{formatGTQ(t.total)}</dd></div>
-    </dl>
+    <div>
+      <dl className="grid gap-2 text-[16px]">
+        <div className="flex justify-between font-serif text-[24px] text-ciruela-800"><dt>Subtotal</dt><dd>{formatGTQ(t.subtotal)}</dd></div>
+      </dl>
+      <p className="mt-3 text-[14px] text-tinta-700">
+        El envío se elige en el siguiente paso{methods.includes('recoger') ? ': gratis si recoges en zona 13' : ''}
+        {methods.some((m) => m !== 'recoger') ? `, o por ${methods.filter((m) => m !== 'recoger').map((m) => (m === 'forza' ? 'Forza' : 'Cargo Expreso')).join(' o ')}` : ''}.
+      </p>
+      {shipping.freeShippingFrom > 0 && (
+        <p className="mt-3 rounded-xl bg-champagne-100 px-4 py-2.5 text-[14px] text-tinta-800">
+          {missing > 0 ? <>Te faltan <strong>{formatGTQ(missing)}</strong> para tener envío gratis.</> : <>¡Tu pedido tiene <strong>envío gratis</strong>!</>}
+        </p>
+      )}
+    </div>
   );
 }
 
-export function CartView({ pricing }: { pricing: PricingConfig }) {
+export function CartView({ pricing, shipping }: { pricing: PricingConfig; shipping: ShippingSettings }) {
   const { items, ready, setQty, remove } = useCart();
   if (!ready) return <p className="text-tinta-700">Cargando carrito…</p>;
   if (!items.length) {
@@ -64,7 +73,7 @@ export function CartView({ pricing }: { pricing: PricingConfig }) {
       </ul>
       <aside className="h-fit rounded-3xl bg-beige-50 p-6 sm:p-8">
         <h2 className="text-[26px]">Resumen</h2>
-        <div className="mt-5"><CartSummary pricing={pricing} /></div>
+        <div className="mt-5"><CartSummary pricing={pricing} shipping={shipping} /></div>
         <Link href="/checkout" className="btn-primario mt-6 w-full">Continuar con el pago</Link>
         <p className="mt-3 text-center text-[14px] text-tinta-700">Pagas con tarjeta de forma segura a través de Recurrente.</p>
       </aside>
