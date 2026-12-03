@@ -189,6 +189,18 @@ export async function deleteProduct(id: string) {
   redirect('/admin/productos');
 }
 
+/** Elimina varios productos a la vez desde la lista. Los pedidos anteriores conservan el nombre y el precio. */
+export async function deleteProducts(ids: string[]): Promise<{ ok: boolean; deleted: number; message?: string }> {
+  const { db } = await requireAdmin();
+  const clean = [...new Set(ids)].filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 1000);
+  if (!clean.length) return { ok: false, deleted: 0, message: 'No seleccionaste productos.' };
+  const { error, count } = await db.from('products').delete({ count: 'exact' }).in('id', clean);
+  if (error) return { ok: false, deleted: 0, message: 'No se pudieron eliminar. Intenta de nuevo.' };
+  refreshSite();
+  revalidatePath('/admin/productos');
+  return { ok: true, deleted: count ?? clean.length };
+}
+
 /** Asigna la posición 1..6 en "Los favoritos del momento" (null = quitar). */
 export async function setFeatured(id: string, rank: number | null) {
   const { db } = await requireAdmin();
