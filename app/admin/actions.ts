@@ -31,6 +31,12 @@ export async function saveSettings(key: SettingsKey, fd: FormData) {
     const raw = str(fd, field);
     value[field] = typeof template[field] === 'number' ? Number(raw.replace(',', '.')) || 0 : raw;
   }
+  if (key === 'semilla') {
+    value.enabled = fd.get('enabled') === 'on' ? 'si' : 'no';
+    value.minOrder = Math.min(10000, Math.max(0, Number(value.minOrder) || 0));
+    value.cardSurcharge = Math.min(20, Math.max(0, Number(value.cardSurcharge) || 0));
+    value.products = String(value.products ?? '').slice(0, 5000);
+  }
   if (key === 'payments') {
     value.transferEnabled = fd.get('transferEnabled') === 'on' ? 'si' : 'no';
     value.transferDiscount = Math.min(50, Math.max(0, Number(value.transferDiscount) || 0));
