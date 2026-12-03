@@ -201,6 +201,32 @@ export async function deleteProducts(ids: string[]): Promise<{ ok: boolean; dele
   return { ok: true, deleted: count ?? clean.length };
 }
 
+/** Cambio rápido desde la lista: precio final (vacío = usar el recargo) y/o categoría. */
+export async function quickUpdateProduct(
+  id: string,
+  patch: { salePrice?: string; categoryId?: string },
+): Promise<{ ok: boolean; message?: string }> {
+  const { db } = await requireAdmin();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { ok: false, message: 'Producto no válido.' };
+  const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (patch.salePrice !== undefined) {
+    const raw = patch.salePrice.trim().replace(/[Qq\s]/g, '').replace(',', '.');
+    if (raw === '') update.sale_price = null;
+    else {
+      const n = Math.round(Number(raw) * 100) / 100;
+      if (!Number.isFinite(n) || n < 5) return { ok: false, message: 'El precio final debe ser de Q5 o más.' };
+      if (n > 100000) return { ok: false, message: 'Ese precio es demasiado alto.' };
+      update.sale_price = n;
+    }
+  }
+  if (patch.categoryId !== undefined) update.category_id = patch.categoryId ? Number(patch.categoryId) : null;
+  const { error } = await db.from('products').update(update).eq('id', id);
+  if (error) return { ok: false, message: 'No se pudo guardar. Intenta de nuevo.' };
+  refreshSite();
+  revalidatePath('/admin/productos');
+  return { ok: true };
+}
+
 /** Asigna la posición 1..6 en "Los favoritos del momento" (null = quitar). */
 export async function setFeatured(id: string, rank: number | null) {
   const { db } = await requireAdmin();
