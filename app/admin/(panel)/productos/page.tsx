@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { setFeatured } from '@/app/admin/actions';
 import { CsvImport } from '@/components/admin/CsvImport';
+import { ProductTable } from '@/components/admin/ProductTable';
 import { Card, PageTitle } from '@/components/admin/ui';
 import { requireAdmin } from '@/lib/admin-auth';
 import { formatGTQ } from '@/lib/format';
@@ -8,7 +8,7 @@ import { mergeSettings } from '@/lib/settings';
 import { unitPrice } from '@/lib/pricing';
 import { AVAILABILITY_LABEL, type Availability } from '@/lib/types';
 
-const PAGE = 25;
+const PAGE = 500;
 
 export default async function AdminProducts({ searchParams }: PageProps<'/admin/productos'>) {
   const { db } = await requireAdmin();
@@ -64,41 +64,20 @@ export default async function AdminProducts({ searchParams }: PageProps<'/admin/
           {rows.length === 0 ? (
             <p className="text-tinta-700">{q ? 'No hay productos con ese nombre.' : 'Aún no hay productos. Agrégalos uno por uno o importa un CSV.'}</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-left text-[15px]">
-                <thead className="border-b border-beige-100 text-[13px] text-tinta-700">
-                  <tr><th className="py-2 font-medium">Producto</th><th className="font-medium">Proveedor</th><th className="font-medium">Venta</th><th className="font-medium">Estado</th><th className="font-medium">Favorito</th></tr>
-                </thead>
-                <tbody className="divide-y divide-beige-100">
-                  {rows.map((p) => (
-                    <tr key={p.id}>
-                      <td className="py-3 pr-3">
-                        <Link href={`/admin/productos/${p.id}`} className="flex items-center gap-3 hover:text-rosa-700">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          {p.images[0] ? <img src={p.images[0]} alt="" className="h-11 w-11 rounded-lg object-cover" /> : <span className="h-11 w-11 rounded-lg bg-beige-100" />}
-                          <span><span className="line-clamp-1">{p.name}</span><span className="text-[13px] text-tinta-700/70">{p.category?.name ?? 'Sin categoría'}</span></span>
-                        </Link>
-                      </td>
-                      <td className="tabular-nums">{formatGTQ(Number(p.provider_price))}</td>
-                      <td className="tabular-nums">
-                        {formatGTQ(unitPrice(Number(p.provider_price), p.sale_price == null ? null : Number(p.sale_price), pricing))}
-                        {p.sale_price != null && <span className="ml-1.5 rounded-full bg-rosa-100 px-2 py-0.5 text-[11px] text-ciruela-700">fijo</span>}
-                      </td>
-                      <td className="text-[14px]">{p.active ? AVAILABILITY_LABEL[p.availability] : 'Oculto'}</td>
-                      <td>
-                        <form action={async (fd: FormData) => { 'use server'; const v = String(fd.get('rank')); await setFeatured(p.id, v ? Number(v) : null); }} className="flex items-center gap-1">
-                          <select name="rank" defaultValue={p.featured_rank ?? ''} className="campo w-auto py-1.5 text-[14px]" aria-label={`Posición de ${p.name} en favoritos`}>
-                            <option value="">—</option>
-                            {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
-                          </select>
-                          <button className="rounded-full px-2 py-1 text-[13px] text-rosa-700 hover:bg-rosa-50">Aplicar</button>
-                        </form>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ProductTable
+              key={`${q}-${page}`}
+              rows={rows.map((p) => ({
+                id: p.id,
+                name: p.name,
+                category: p.category?.name ?? 'Sin categoría',
+                image: p.images[0] ?? null,
+                provider: formatGTQ(Number(p.provider_price)),
+                sale: formatGTQ(unitPrice(Number(p.provider_price), p.sale_price == null ? null : Number(p.sale_price), pricing)),
+                fixed: p.sale_price != null,
+                status: p.active ? AVAILABILITY_LABEL[p.availability] : 'Oculto',
+                featuredRank: p.featured_rank,
+              }))}
+            />
           )}
           {pages > 1 && (
             <nav aria-label="Paginación" className="mt-5 flex items-center gap-3 text-[15px]">
