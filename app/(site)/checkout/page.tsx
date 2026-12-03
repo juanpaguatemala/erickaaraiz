@@ -7,12 +7,12 @@ export const revalidate = 60;
 export const metadata: Metadata = { title: 'Pago', robots: { index: false } };
 
 export default async function CheckoutPage() {
-  const { commerce } = await getSettings();
+  const { commerce, shipping } = await getSettings();
   return (
     <>
       <PageHero title="Finalizar" script="compra" />
       <div className="contenedor pt-10">
-        <CheckoutForm pricing={commerce} />
+        <CheckoutForm pricing={commerce} shipping={shipping} />
       </div>
     </>
   );
