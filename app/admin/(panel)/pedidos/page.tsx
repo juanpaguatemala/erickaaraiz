@@ -10,7 +10,7 @@ const STATUSES = ['pendiente', 'pagado', 'enviado', 'entregado', 'fallido', 'can
 
 interface OrderRow {
   id: string; order_number: number; customer_name: string; email: string; phone: string; address: string;
-  department: string | null; municipality: string | null; notes: string | null; delivery_method: 'recoger' | 'forza' | 'cargo' | null; subtotal: number; shipping: number; total: number; discount: number | null; payment_method: 'tarjeta' | 'transferencia' | null;
+  department: string | null; municipality: string | null; notes: string | null; delivery_method: 'recoger' | 'forza' | 'cargo' | null; subtotal: number; shipping: number; total: number; discount: number | null; surcharge: number | null; store: 'ericka' | 'semilla' | null; payment_method: 'tarjeta' | 'transferencia' | null;
   status: string; created_at: string; paid_at: string | null;
   order_items: { product_name: string; quantity: number; unit_price: number; provider_price: number; provider_url: string | null }[];
 }
@@ -47,6 +47,9 @@ export default async function AdminOrders({ searchParams }: PageProps<'/admin/pe
                     <StatusPill status={o.status} />
                     <span className="text-tinta-700">{o.customer_name}</span>
                     <span className="rounded-full bg-rosa-100 px-2.5 py-0.5 text-[12px] text-ciruela-700">{o.delivery_method === 'recoger' ? 'Recoge' : o.delivery_method === 'cargo' ? 'Cargo Expreso' : 'Forza'}</span>
+                    {o.store === 'semilla' && (
+                      <span className="rounded-full bg-[#eef6e4] px-2.5 py-0.5 text-[12px] text-[#2f4a17]">Semilla Mía</span>
+                    )}
                     {o.payment_method === 'transferencia' && (
                       <span className="rounded-full bg-champagne-100 px-2.5 py-0.5 text-[12px] text-tinta-800">Transferencia</span>
                     )}
@@ -87,11 +90,16 @@ export default async function AdminOrders({ searchParams }: PageProps<'/admin/pe
                       <dl className="mt-3 space-y-1 border-t border-beige-100 pt-3 text-tinta-700">
                         <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatGTQ(Number(o.subtotal))}</dd></div>
                         <div className="flex justify-between"><dt>Envío</dt><dd>{formatGTQ(Number(o.shipping))}</dd></div>
+                        {Number(o.surcharge) > 0 && (
+                          <div className="flex justify-between"><dt>Cargo por tarjeta</dt><dd>{formatGTQ(Number(o.surcharge))}</dd></div>
+                        )}
                         {Number(o.discount) > 0 && (
                           <div className="flex justify-between"><dt>Descuento por transferencia</dt><dd>− {formatGTQ(Number(o.discount))}</dd></div>
                         )}
                         <div className="flex justify-between font-medium text-tinta-900"><dt>Total cobrado</dt><dd>{formatGTQ(Number(o.total))}</dd></div>
-                        <div className="flex justify-between text-[14px]"><dt>Costo del proveedor (sin su envío)</dt><dd>{formatGTQ(providerTotal)}</dd></div>
+                        {o.store !== 'semilla' && (
+                          <div className="flex justify-between text-[14px]"><dt>Costo del proveedor (sin su envío)</dt><dd>{formatGTQ(providerTotal)}</dd></div>
+                        )}
                       </dl>
                     </div>
                   </div>
