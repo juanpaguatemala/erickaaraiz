@@ -4,12 +4,13 @@ import { SubmitButton } from '@/components/admin/SubmitButton';
 import { PageTitle, StatusPill } from '@/components/admin/ui';
 import { requireAdmin } from '@/lib/admin-auth';
 import { formatDate, formatGTQ } from '@/lib/format';
+import { METHOD_LABEL } from '@/lib/shipping';
 
 const STATUSES = ['pendiente', 'pagado', 'enviado', 'entregado', 'fallido', 'cancelado'];
 
 interface OrderRow {
   id: string; order_number: number; customer_name: string; email: string; phone: string; address: string;
-  department: string; municipality: string; notes: string | null; subtotal: number; shipping: number; total: number;
+  department: string | null; municipality: string | null; notes: string | null; delivery_method: 'recoger' | 'forza' | 'cargo' | null; subtotal: number; shipping: number; total: number;
   status: string; created_at: string; paid_at: string | null;
   order_items: { product_name: string; quantity: number; unit_price: number; provider_price: number; provider_url: string | null }[];
 }
@@ -45,15 +46,20 @@ export default async function AdminOrders({ searchParams }: PageProps<'/admin/pe
                     <span className="font-medium">n.º {o.order_number}</span>
                     <StatusPill status={o.status} />
                     <span className="text-tinta-700">{o.customer_name}</span>
+                    <span className="rounded-full bg-rosa-100 px-2.5 py-0.5 text-[12px] text-ciruela-700">{o.delivery_method === 'recoger' ? 'Recoge' : o.delivery_method === 'cargo' ? 'Cargo Expreso' : 'Forza'}</span>
                     <span className="ml-auto tabular-nums">{formatGTQ(Number(o.total))}</span>
                     <span className="w-full text-[13px] text-tinta-700/70 sm:w-auto">{formatDate(o.created_at)}</span>
                   </summary>
                   <div className="mt-5 grid gap-6 border-t border-beige-100 pt-5 md:grid-cols-2">
                     <div className="text-[15px]">
-                      <h3 className="mb-2 font-sans font-semibold">Entrega</h3>
+                      <h3 className="mb-2 font-sans font-semibold">{METHOD_LABEL[o.delivery_method ?? 'forza']}</h3>
                       <p>{o.customer_name}</p>
                       <p><a className="text-rosa-700" href={`tel:${o.phone}`}>{o.phone}</a>, <a className="text-rosa-700" href={`mailto:${o.email}`}>{o.email}</a></p>
-                      <p className="mt-1">{o.address}, {o.municipality}, {o.department}</p>
+                      {o.delivery_method === 'recoger' ? (
+                        <p className="mt-1 rounded-lg bg-champagne-100 px-3 py-1.5 text-[14px]">La clienta recoge en tienda. Avísale cuando esté listo.</p>
+                      ) : (
+                        <p className="mt-1">{o.address}, {o.municipality}, {o.department}</p>
+                      )}
                       {o.notes && <p className="mt-1 text-tinta-700">Nota: {o.notes}</p>}
                       <form action={setOrderStatus.bind(null, o.id)} className="mt-4 flex items-center gap-2">
                         <select name="status" defaultValue={o.status} className="campo w-auto py-2 text-[14px]" aria-label="Estado del pedido">
