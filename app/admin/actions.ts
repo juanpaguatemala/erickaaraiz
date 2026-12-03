@@ -31,6 +31,11 @@ export async function saveSettings(key: SettingsKey, fd: FormData) {
     const raw = str(fd, field);
     value[field] = typeof template[field] === 'number' ? Number(raw.replace(',', '.')) || 0 : raw;
   }
+  if (key === 'payments') {
+    value.transferEnabled = fd.get('transferEnabled') === 'on' ? 'si' : 'no';
+    value.transferDiscount = Math.min(50, Math.max(0, Number(value.transferDiscount) || 0));
+    value.whatsapp = String(value.whatsapp ?? '').replace(/\D/g, '');
+  }
   if (key === 'shipping') {
     for (const f of ['pickupEnabled', 'forzaEnabled', 'cargoEnabled']) value[f] = fd.get(f) === 'on' ? 'si' : 'no';
     for (const f of ['forzaCapital', 'forzaDepartamentos', 'cargoCapital', 'cargoDepartamentos', 'freeShippingFrom']) {
