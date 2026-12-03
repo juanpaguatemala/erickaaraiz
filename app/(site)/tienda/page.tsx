@@ -14,7 +14,7 @@ export default async function ShopPage() {
       <PageHero
         title="Mi"
         script="tienda"
-        subtitle={`Precios en quetzales. Envío a toda Guatemala por Q${settings.commerce.shippingFee}${settings.commerce.shippingMode === 'por_pedido' ? ' por pedido' : ' por producto'}.`}
+        subtitle={`Precios en quetzales. Recoge gratis en zona 13 o recibe en toda Guatemala${settings.shipping.freeShippingFrom > 0 ? `, con envío gratis desde Q${settings.shipping.freeShippingFrom}` : ''}.`}
       />
       <div className="contenedor pt-10">
         <Suspense>
