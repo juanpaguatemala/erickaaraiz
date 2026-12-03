@@ -1,6 +1,7 @@
 import { DEFAULT_PRICING, type PricingConfig } from './pricing';
 import { DEFAULT_SHIPPING, normalizeShipping, type ShippingSettings } from './shipping';
 import { DEFAULT_PAYMENTS, normalizePayments, type PaymentSettings } from './payments';
+import { DEFAULT_SEMILLA, normalizeSemilla, type SemillaSettings } from './semilla';
 
 /** Todo el texto editable del sitio. Vacío = la sección no se muestra. Nada inventado. */
 export interface SiteSettings {
@@ -37,6 +38,8 @@ export interface SiteSettings {
   shipping: ShippingSettings;
   /** Pago por transferencia y WhatsApp de ventas. */
   payments: PaymentSettings;
+  /** Semilla Mía: snacks por bolsa de 4 oz o por libra. */
+  semilla: SemillaSettings;
   collab: { intro: string };
   mediakit: { url: string; note: string };
   /** Cifras de la sección "Sobre mí" en inicio. Solo datos reales; vacías = no se muestran. */
@@ -64,6 +67,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   commerce: DEFAULT_PRICING,
   shipping: DEFAULT_SHIPPING,
   payments: DEFAULT_PAYMENTS,
+  semilla: DEFAULT_SEMILLA,
   collab: { intro: '' },
   mediakit: { url: '', note: '' },
   highlights: { stat1Value: '', stat1Label: '', stat2Value: '', stat2Label: '', stat3Value: '', stat3Label: '' },
@@ -101,6 +105,7 @@ export function mergeSettings(rows: { key: string; value: unknown }[] | null | u
   c.shippingMode = c.shippingMode === 'por_producto' ? 'por_producto' : 'por_pedido';
   out.shipping = normalizeShipping(out.shipping);
   out.payments = normalizePayments(out.payments);
+  out.semilla = normalizeSemilla(out.semilla);
   return out;
 }
 
