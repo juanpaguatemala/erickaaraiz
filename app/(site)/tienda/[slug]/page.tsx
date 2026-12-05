@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AddToCartButton, ProductImage } from '@/components/ProductCard';
+import { WishButton } from '@/components/WishButton';
 import { getProductBySlug, getSettings } from '@/lib/data';
 import { formatGTQ } from '@/lib/format';
 import { formatDescription } from '@/lib/description';
@@ -47,7 +48,7 @@ export default async function ProductPage({ params }: PageProps<'/tienda/[slug]'
           <h1 className="text-[clamp(32px,4.5vw,48px)]">{product.name}</h1>
           <p className="mt-4 font-serif text-[34px] text-tinta-900">{formatGTQ(unitPrice(product.provider_price, product.sale_price, pricing))}</p>
           <p className={`mt-1 ${product.availability === 'agotado' ? 'text-rosa-700' : 'text-tinta-700'}`}>{AVAILABILITY_LABEL[product.availability]}</p>
-          <div className="mt-8 max-w-sm"><AddToCartButton product={product} /></div>
+          <div className="mt-8 grid max-w-sm gap-3"><AddToCartButton product={product} /><WishButton product={product} variant="full" /></div>
           <p className="mt-4 text-[15px] text-tinta-700">
             Recoge gratis en zona 13 o recíbelo por Forza o Cargo Expreso
             {settings.shipping.freeShippingFrom > 0 && <>. Envío gratis en compras desde {formatGTQ(settings.shipping.freeShippingFrom)}</>}.
