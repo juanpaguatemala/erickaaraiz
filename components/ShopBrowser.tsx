@@ -6,6 +6,8 @@ import { Search } from 'lucide-react';
 import type { PricingConfig } from '@/lib/pricing';
 import type { Category, SearchResult } from '@/lib/types';
 import { ProductCard } from './ProductCard';
+import { PrelovedNote } from '@/components/PrelovedNote';
+import { isPreloved } from '@/lib/preloved';
 
 const SUGGESTIONS = ['Maquillaje', 'Carteras', 'Bolsos', 'Perfumes', 'Accesorios', 'Organizadores', 'Belleza', 'Cuidado personal'];
 
@@ -58,6 +60,7 @@ export function ShopBrowser({ categories, pricing }: { categories: Category[]; p
 
   const page = Number(sp.get('page') ?? 1);
   const hasFilters = ['q', 'category', 'min', 'max'].some((k) => sp.get(k));
+  const activeCat = categories.find((c) => c.slug === sp.get('category'));
 
   return (
     <div>
@@ -96,6 +99,7 @@ export function ShopBrowser({ categories, pricing }: { categories: Category[]; p
         </div>
       </div>
 
+      {activeCat && isPreloved(activeCat.slug, activeCat.name) && <PrelovedNote className="mt-6" />}
       <div aria-live="polite" className="mt-6 flex min-h-6 items-center justify-between text-[15px] text-tinta-700">
         <span>{loading ? 'Buscando productos…' : data && !error ? `${data.total} ${data.total === 1 ? 'producto' : 'productos'}` : ''}</span>
         {hasFilters && <button type="button" onClick={() => { setQ(''); router.replace(pathname, { scroll: false }); }} className="text-rosa-700 underline">Quitar filtros</button>}
