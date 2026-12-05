@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Menu, ShoppingBag, X } from 'lucide-react';
+import { Menu, Heart, ShoppingBag, X } from 'lucide-react';
 import { useCart } from '@/lib/cart';
+import { useWishlist } from '@/lib/wishlist';
 import type { SiteSettings } from '@/lib/settings';
 import { Lotus } from './Decor';
 import { SocialRow } from './SocialIcons';
@@ -31,6 +32,8 @@ export function Logo({ brandName, subtitle, light = false }: { brandName: string
 export function Header({ brandName, subtitle, social }: { brandName: string; subtitle: string; social: SiteSettings['social'] }) {
   const pathname = usePathname();
   const { count, ready, lastAdded } = useCart();
+  const { items: wishItems, ready: wishReady } = useWishlist();
+  const wishes = wishItems.length;
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
 
@@ -60,6 +63,12 @@ export function Header({ brandName, subtitle, social }: { brandName: string; sub
         </nav>
 
         <div className="flex items-center gap-2">
+          <Link href="/lista-de-deseos" className="relative grid h-11 w-11 place-items-center rounded-full text-ciruela-700 hover:bg-rosa-50" aria-label={`Lista de deseos, ${wishes} productos`}>
+            <Heart className="h-[22px] w-[22px]" strokeWidth={1.5} />
+            {wishReady && wishes > 0 && (
+              <span className="absolute right-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-ciruela-600 px-1 text-[11px] font-semibold text-white">{wishes}</span>
+            )}
+          </Link>
           <Link href="/carrito" className="relative grid h-11 w-11 place-items-center rounded-full text-ciruela-700 hover:bg-rosa-50" aria-label={`Carrito de compras, ${count} productos`}>
             <ShoppingBag className="h-[22px] w-[22px]" strokeWidth={1.5} />
             {ready && count > 0 && (

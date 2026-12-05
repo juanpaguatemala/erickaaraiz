@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCart } from '@/lib/cart';
+import { WishButton } from '@/components/WishButton';
 import { formatGTQ } from '@/lib/format';
 import { unitPrice, type PricingConfig } from '@/lib/pricing';
 import { AVAILABILITY_LABEL, type Product } from '@/lib/types';
@@ -39,9 +40,12 @@ export function ProductCard({ product, pricing }: { product: Product; pricing: P
   const avail = product.availability;
   return (
     <article className="tarjeta group flex flex-col p-3 sm:p-4">
-      <Link href={`/tienda/${product.slug}`} className="block overflow-hidden rounded-2xl bg-rosa-100">
-        <ProductImage src={product.images[0]} alt={product.name} className="aspect-[4/5] w-full transition-transform duration-500 group-hover:scale-[1.03]" />
-      </Link>
+      <div className="relative">
+        <Link href={`/tienda/${product.slug}`} className="block overflow-hidden rounded-2xl bg-rosa-100">
+          <ProductImage src={product.images[0]} alt={product.name} className="aspect-[4/5] w-full transition-transform duration-500 group-hover:scale-[1.03]" />
+        </Link>
+        <div className="absolute right-2.5 top-2.5"><WishButton product={product} /></div>
+      </div>
       <div className="flex flex-1 flex-col px-1 pt-4">
         <h3 className="font-sans text-[16px] font-medium leading-snug text-ciruela-800">
           <Link href={`/tienda/${product.slug}`} className="hover:text-rosa-700">{product.name}</Link>
