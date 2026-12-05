@@ -1,9 +1,10 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { z } from 'zod';
-import { getSettings } from '@/lib/data';
-import { orderTotals } from '@/lib/pricing';
+import { getProductsByIds, getSettings } from '@/lib/data';
+import { orderTotals, unitPrice } from '@/lib/pricing';
 import { METHOD_LABEL, shippingCents } from '@/lib/shipping';
 import { transferDiscountCents, transferEnabled } from '@/lib/payments';
 import { parseSemillaProducts, semillaTotals, SIZE_LABEL } from '@/lib/semilla';
@@ -364,4 +365,75 @@ export async function startSemillaOrder(input: SemillaInput): Promise<CheckoutRe
     await db.from('orders').update({ status: 'fallido' }).eq('id', order.id);
     return { ok: false, message: 'No se pudo abrir la página de pago. Intenta de nuevo o elige transferencia.' };
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Listas de deseos                                                    */
+/* ------------------------------------------------------------------ */
+
+const CODE_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
+function wishCode(len = 8) {
+  const bytes = crypto.getRandomValues(new Uint8Array(len));
+  return Array.from(bytes, (b) => CODE_CHARS[b % CODE_CHARS.length]).join('');
+}
+
+const wishSchema = z.object({
+  name: z.string().trim().min(1, 'Ponle un nombre a tu lista.').max(80),
+  productIds: z.array(z.string().uuid()).min(1, 'Tu lista está vacía.').max(60),
+});
+
+/** Guarda la lista y devuelve el código para compartirla. */
+export async function createWishlist(input: { name: string; productIds: string[] }): Promise<{ ok: true; code: string } | { ok: false; message: string }> {
+  const parsed = wishSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? 'Revisa tu lista.' };
+  const limited = await guard('deseos', 10);
+  if (limited) return { ok: false, message: limited };
+
+  const db = serviceClient();
+  const ids = [...new Set(parsed.data.productIds)];
+  const { data: found } = await db.from('products').select('id').in('id', ids).eq('active', true);
+  const valid = ids.filter((id) => (found ?? []).some((f) => f.id === id));
+  if (!valid.length) return { ok: false, message: 'Esos productos ya no están disponibles.' };
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const code = wishCode();
+    const { error } = await db.from('wishlists').insert({ id: code, name: parsed.data.name, product_ids: valid });
+    if (!error) return { ok: true, code };
+    if (error.code !== '23505') {
+      console.error('[lista de deseos]', error);
+      break;
+    }
+  }
+  return { ok: false, message: 'No se pudo crear el enlace. Intenta de nuevo.' };
+}
+
+/** Marca (o desmarca) un producto como ya regalado. No guarda quién lo compró. */
+export async function setWishGift(code: string, productId: string, gifted: boolean): Promise<{ ok: boolean; message?: string }> {
+  if (!/^[a-z0-9]{6,16}$/.test(code) || !z.string().uuid().safeParse(productId).success) return { ok: false, message: 'Enlace no válido.' };
+  const limited = await guard('regalo', 20);
+  if (limited) return { ok: false, message: limited };
+  const db = serviceClient();
+  const { data: list } = await db.from('wishlists').select('product_ids').eq('id', code).maybeSingle();
+  if (!list || !(list.product_ids as string[]).includes(productId)) return { ok: false, message: 'Ese producto no está en la lista.' };
+  const { error } = gifted
+    ? await db.from('wishlist_gifts').upsert({ wishlist_id: code, product_id: productId }, { onConflict: 'wishlist_id,product_id', ignoreDuplicates: true })
+    : await db.from('wishlist_gifts').delete().eq('wishlist_id', code).eq('product_id', productId);
+  if (error) return { ok: false, message: 'No se pudo guardar. Intenta de nuevo.' };
+  revalidatePath(`/lista/${code}`);
+  return { ok: true };
+}
+
+export interface WishProduct { id: string; slug: string; name: string; image: string | null; price: number; availability: string }
+
+/** Datos actuales (precio, foto, disponibilidad) de los productos guardados en la lista. */
+export async function getWishProducts(ids: string[]): Promise<WishProduct[]> {
+  const [products, settings] = await Promise.all([getProductsByIds(ids), getSettings()]);
+  return products.map((p) => ({
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    image: p.images[0] ?? null,
+    price: unitPrice(p.provider_price, p.sale_price, settings.commerce),
+    availability: p.availability,
+  }));
 }
