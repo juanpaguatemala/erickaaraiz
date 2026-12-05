@@ -59,6 +59,16 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   return data ? mapProduct(data as unknown as ProductRow) : null;
 }
 
+/** Productos activos por id, en el mismo orden pedido (para listas de deseos). */
+export async function getProductsByIds(ids: string[]): Promise<Product[]> {
+  const db = publicClient();
+  const clean = [...new Set(ids)].filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 60);
+  if (!db || !clean.length) return [];
+  const { data } = await db.from('products').select(PRODUCT_SELECT).in('id', clean).eq('active', true);
+  const byId = new Map(((data ?? []) as unknown as ProductRow[]).map((r) => [r.id, mapProduct(r)]));
+  return clean.map((id) => byId.get(id)).filter((p): p is Product => !!p);
+}
+
 export async function getProductCategories(): Promise<Category[]> {
   const db = publicClient();
   if (!db) return [];
