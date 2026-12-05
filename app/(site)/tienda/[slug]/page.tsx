@@ -8,6 +8,8 @@ import { formatGTQ } from '@/lib/format';
 import { formatDescription } from '@/lib/description';
 import { transferEnabled } from '@/lib/payments';
 import { ProductExtras } from '@/components/ProductExtras';
+import { PrelovedNote } from '@/components/PrelovedNote';
+import { isPreloved } from '@/lib/preloved';
 import { unitPrice } from '@/lib/pricing';
 import { AVAILABILITY_LABEL } from '@/lib/types';
 
@@ -56,6 +58,7 @@ export default async function ProductPage({ params }: PageProps<'/tienda/[slug]'
           {transferEnabled(settings.payments) && settings.payments.transferDiscount > 0 && (
             <p className="mt-2 text-[15px] text-ciruela-700">Paga por transferencia y obtén {settings.payments.transferDiscount} % de descuento.</p>
           )}
+          {isPreloved(product.category_slug, product.category_name) && <PrelovedNote className="mt-8" />}
           <ProductExtras productName={product.name} whatsapp={settings.payments.whatsapp} />
           {product.description && (
             <div className="mt-10 border-t border-beige-100 pt-8">
