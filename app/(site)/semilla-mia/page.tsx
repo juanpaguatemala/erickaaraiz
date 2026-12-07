@@ -5,7 +5,7 @@ import { SemillaOrder } from '@/components/SemillaOrder';
 import { getSettings } from '@/lib/data';
 import { formatGTQ } from '@/lib/format';
 import { recurrenteConfigured } from '@/lib/recurrente';
-import { parseSemillaProducts } from '@/lib/semilla';
+import { parseSemillaKits, parseSemillaProducts } from '@/lib/semilla';
 
 export const revalidate = 60;
 export const metadata: Metadata = {
@@ -18,6 +18,7 @@ export default async function SemillaPage({ searchParams }: PageProps<'/semilla-
   const [settings, sp] = await Promise.all([getSettings(), searchParams]);
   const cfg = settings.semilla;
   const products = parseSemillaProducts(cfg.products);
+  const kits = cfg.kitsEnabled === 'no' ? [] : parseSemillaKits(cfg.kits);
   const cancelled = sp.cancelado === '1';
 
   return (
@@ -34,6 +35,9 @@ export default async function SemillaPage({ searchParams }: PageProps<'/semilla-
               <li className="rounded-full bg-white px-3.5 py-1.5 text-[#2f4a17] ring-1 ring-[#d9cfb8]">También por libra</li>
               {cfg.minOrder > 0 && <li className="rounded-full bg-[#2f6b1f] px-3.5 py-1.5 text-white">Pedido mínimo {formatGTQ(cfg.minOrder)}</li>}
               <li className="rounded-full bg-white px-3.5 py-1.5 text-[#2f4a17] ring-1 ring-[#d9cfb8]">Entregas en toda Guatemala</li>
+              {kits.length > 0 && (
+                <li><a href="#sm-canastas" className="inline-block rounded-full bg-[#b3261e] px-3.5 py-1.5 text-white hover:bg-[#8f1d17]">🎄 {cfg.kitsTitle}</a></li>
+              )}
             </ul>
           </div>
         </div>
@@ -50,6 +54,8 @@ export default async function SemillaPage({ searchParams }: PageProps<'/semilla-
         ) : (
           <SemillaOrder
             products={products}
+            kits={kits}
+            kitsTitle={cfg.kitsTitle}
             minOrder={cfg.minOrder}
             cardSurcharge={cfg.cardSurcharge}
             shipping={settings.shipping}
