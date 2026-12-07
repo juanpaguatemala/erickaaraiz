@@ -2,13 +2,15 @@
  * Semilla Mía: snacks naturales de Ericka, vendidos por bolsa de 4 oz o por libra.
  * La lista se edita en el panel (una línea por producto: "Nombre | precio 4 oz | precio libra").
  */
-export type SemillaSize = 'oz4' | 'lb';
+export type SemillaSize = 'oz4' | 'lb' | 'kit';
 
 export interface SemillaProduct {
   id: string;
   name: string;
   price4oz: number;
   priceLb: number;
+  /** Solo canastas: precio por unidad. */
+  priceKit?: number;
 }
 
 export interface SemillaSettings {
@@ -17,15 +19,35 @@ export interface SemillaSettings {
   cardSurcharge: number; // % extra si paga con tarjeta
   products: string; // una línea por producto
   intro: string;
+  /** Canastas navideñas: 'si' | 'no' */
+  kitsEnabled: string;
+  kitsTitle: string;
+  /** Una línea por canasta: Nombre | precio | detalle | incluye (separado por comas) | imagen */
+  kits: string;
 }
 
-export const SIZE_LABEL: Record<SemillaSize, string> = { oz4: 'Bolsa 4 oz', lb: 'Libra' };
+export const SIZE_LABEL: Record<SemillaSize, string> = { oz4: 'Bolsa 4 oz', lb: 'Libra', kit: 'Canasta navideña' };
+
+export interface SemillaKit {
+  id: string;
+  name: string;
+  price: number;
+  detail: string;
+  includes: string[];
+  image: string;
+}
 
 export const DEFAULT_SEMILLA: SemillaSettings = {
   enabled: 'si',
   minOrder: 100,
   cardSurcharge: 5,
   intro: 'Frutos secos, nueces, gomitas y más, ideales para disfrutar en cualquier momento del día.',
+  kitsEnabled: 'si',
+  kitsTitle: 'Canastas navideñas',
+  kits: [
+    'Mini Palangana Semilla Mía | 75 | 6 bolsitas de 4 oz (113 g) en palangana de 1.5 litros | Maní japonés, Maní garrapiñado, Maní chile con limón, Mix de gomitas, Gomitas de ositos, Macadamia | /semilla-mia/mini-palangana.webp',
+    'Palangana Navideña Semilla Mía | 175 | 11 bolsitas de 4 oz (113 g) en palangana de 9 litros | Maní chile con limón, Maní salado, Maní barbacoa, Maní japonés, Maní horneado sin sal, Maní garrapiñado, Mix de gomitas, Gomitas de ositos, Habas peladas, Macadamia, Marañón | /semilla-mia/palangana-navidena.webp',
+  ].join('\n'),
   products: [
     'Maní chile con limón | 10 | 30',
     'Maní salado | 10 | 30',
@@ -64,7 +86,36 @@ export function parseSemillaProducts(text: string): SemillaProduct[] {
   return out;
 }
 
+/** Canastas desde el panel. La imagen debe ser una dirección (empieza con / o https://). */
+export function parseSemillaKits(text: string): SemillaKit[] {
+  const seen = new Set<string>();
+  const out: SemillaKit[] = [];
+  for (const line of text.split('\n')) {
+    const [name, p, detail = '', includes = '', image = ''] = line.split('|').map((x) => x.trim());
+    if (!name) continue;
+    const id = `kit-${slug(name)}`;
+    const value = price(p);
+    if (seen.has(id) || !value) continue;
+    seen.add(id);
+    out.push({
+      id,
+      name,
+      price: value,
+      detail,
+      includes: includes.split(',').map((x) => x.trim()).filter(Boolean),
+      image: /^(\/|https:\/\/)/.test(image) ? image : '/semilla-mia/logo.webp',
+    });
+  }
+  return out;
+}
+
+/** Productos y canastas en un solo catálogo (las canastas se venden por unidad, tamaño 'kit'). */
+export function semillaCatalog(products: SemillaProduct[], kits: SemillaKit[]): SemillaProduct[] {
+  return [...products, ...kits.map((k) => ({ id: k.id, name: k.name, price4oz: 0, priceLb: 0, priceKit: k.price }))];
+}
+
 export function unitCents(p: SemillaProduct, size: SemillaSize): number {
+  if (size === 'kit') return Math.round((p.priceKit ?? 0) * 100);
   return Math.round((size === 'oz4' ? p.price4oz : p.priceLb) * 100);
 }
 
@@ -101,5 +152,12 @@ export function normalizeSemilla(raw: Partial<SemillaSettings> | null | undefine
   const c = Number(s.cardSurcharge);
   s.cardSurcharge = Number.isFinite(c) && c >= 0 && c <= 20 ? c : DEFAULT_SEMILLA.cardSurcharge;
   if (!String(s.products || '').trim()) s.products = DEFAULT_SEMILLA.products;
+  if (typeof s.kits !== 'string') s.kits = DEFAULT_SEMILLA.kits;
+  if (!String(s.kitsTitle || '').trim()) s.kitsTitle = DEFAULT_SEMILLA.kitsTitle;
   return s;
+}
+
+/** Las canastas ya son un pedido completo: si el pedido lleva una, no se exige el mínimo. */
+export function meetsMinimum(lines: { size: SemillaSize }[], subtotalCents: number, minCents: number): boolean {
+  return minCents <= 0 || subtotalCents >= minCents || lines.some((l) => l.size === 'kit');
 }
