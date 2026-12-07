@@ -22,3 +22,17 @@ test('totales, mínimo y recargo por tarjeta', () => {
   assert.equal(card.surchargeCents, 775); // 5 % de (125 + 30)
   assert.equal(semillaTotals(p, [{ productId: 'no-existe', size: 'lb', quantity: 1 }], 5).lines.length, 0);
 });
+
+test('canastas navideñas: precio por unidad y sin mínimo', async () => {
+  const { parseSemillaKits, semillaCatalog, meetsMinimum } = await import('../lib/semilla.ts');
+  const kits = parseSemillaKits(DEFAULT_SEMILLA.kits);
+  assert.equal(kits.length, 2);
+  assert.equal(kits[0].price, 75);
+  assert.equal(kits[1].includes.length, 11);
+  const cat = semillaCatalog(parseSemillaProducts(DEFAULT_SEMILLA.products), kits);
+  const t = semillaTotals(cat, [{ productId: kits[0].id, size: 'kit', quantity: 2 }], 5, 0, true);
+  assert.equal(t.subtotalCents, 15000);
+  assert.equal(t.surchargeCents, 750);
+  assert.equal(meetsMinimum([{ size: 'kit' }], 7500, 10000), true);
+  assert.equal(meetsMinimum([{ size: 'oz4' }], 7500, 10000), false);
+});
