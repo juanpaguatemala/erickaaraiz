@@ -36,6 +36,8 @@ export async function saveSettings(key: SettingsKey, fd: FormData) {
     value.minOrder = Math.min(10000, Math.max(0, Number(value.minOrder) || 0));
     value.cardSurcharge = Math.min(20, Math.max(0, Number(value.cardSurcharge) || 0));
     value.products = String(value.products ?? '').slice(0, 5000);
+    value.kitsEnabled = fd.get('kitsEnabled') === 'on' ? 'si' : 'no';
+    value.kits = String(value.kits ?? '').slice(0, 5000);
   }
   if (key === 'payments') {
     value.transferEnabled = fd.get('transferEnabled') === 'on' ? 'si' : 'no';
