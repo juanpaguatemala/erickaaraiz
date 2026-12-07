@@ -6,7 +6,8 @@ import { startSemillaOrder } from '@/app/actions';
 import { formatGTQ } from '@/lib/format';
 import { DEPARTAMENTOS } from '@/lib/guatemala';
 import { bankAccounts, transferEnabled, type PaymentSettings } from '@/lib/payments';
-import { semillaTotals, SIZE_LABEL, type SemillaLine, type SemillaProduct, type SemillaSize } from '@/lib/semilla';
+import Image from 'next/image';
+import { meetsMinimum, semillaCatalog, semillaTotals, SIZE_LABEL, type SemillaKit, type SemillaLine, type SemillaProduct, type SemillaSize } from '@/lib/semilla';
 import { enabledMethods, METHOD_LABEL, shippingCents, type DeliveryMethod, type ShippingSettings } from '@/lib/shipping';
 
 const noDot = (t: string) => t.trim().replace(/\.+$/, '');
@@ -39,6 +40,8 @@ function Stepper({ value, onChange, label, disabled }: { value: number; onChange
 
 export function SemillaOrder({
   products,
+  kits,
+  kitsTitle,
   minOrder,
   cardSurcharge,
   shipping,
@@ -46,6 +49,8 @@ export function SemillaOrder({
   cardAvailable,
 }: {
   products: SemillaProduct[];
+  kits: SemillaKit[];
+  kitsTitle: string;
   minOrder: number;
   cardSurcharge: number;
   shipping: ShippingSettings;
@@ -72,12 +77,14 @@ export function SemillaOrder({
         }),
     [qty],
   );
-  const base = semillaTotals(products, lines, cardSurcharge);
+  const catalog = useMemo(() => semillaCatalog(products, kits), [products, kits]);
+  const base = semillaTotals(catalog, lines, cardSurcharge);
   const shipC = shippingCents(method, department, base.subtotalCents, shipping) ?? 0;
-  const t = semillaTotals(products, lines, cardSurcharge, shipC, payment === 'tarjeta');
+  const t = semillaTotals(catalog, lines, cardSurcharge, shipC, payment === 'tarjeta');
   const totalCents = t.subtotalCents + shipC + t.surchargeCents;
   const minCents = Math.round(minOrder * 100);
-  const missing = Math.max(0, minCents - t.subtotalCents);
+  const hasKit = lines.some((l) => l.size === 'kit');
+  const missing = meetsMinimum(lines, t.subtotalCents, minCents) ? 0 : Math.max(0, minCents - t.subtotalCents);
   const isPickup = method === 'recoger';
 
   const setLine = (id: string, size: SemillaSize, n: number) => setQty((q) => ({ ...q, [key(id, size)]: n }));
@@ -115,6 +122,34 @@ export function SemillaOrder({
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-10 lg:grid-cols-[1.5fr_1fr]">
       <div className="grid gap-10">
+        {kits.length > 0 && (
+          <section aria-labelledby="sm-canastas">
+            <h2 id="sm-canastas" className="font-serif text-[28px] text-[#7a1f1f]">{kitsTitle} 🎄</h2>
+            <p className="mt-1 text-[15px] text-[#5b5140]">Listas para regalar. Una canasta no necesita pedido mínimo.</p>
+            <ul className="mt-5 grid gap-5 sm:grid-cols-2">
+              {kits.map((k) => {
+                const q = qty[key(k.id, 'kit')] ?? 0;
+                return (
+                  <li key={k.id} className={`flex flex-col overflow-hidden rounded-3xl border bg-white ${q > 0 ? 'border-[#b3261e]' : 'border-[#e5dcc6]'}`}>
+                    <Image src={k.image} alt={k.name} width={600} height={600} className="aspect-square w-full object-cover" />
+                    <div className="flex flex-1 flex-col p-5">
+                      <h3 className="font-serif text-[22px] leading-tight text-[#2f4a17]">{k.name}</h3>
+                      {k.detail && <p className="mt-1 text-[14px] text-[#5b5140]">{k.detail}</p>}
+                      {k.includes.length > 0 && (
+                        <p className="mt-3 text-[14px] leading-relaxed text-[#3d3424]"><span className="font-medium">Incluye:</span> {k.includes.join(', ')}.</p>
+                      )}
+                      <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+                        <span className="font-serif text-[26px] text-[#b3261e]">{formatGTQ(k.price)}</span>
+                        <Stepper value={q} onChange={(n) => setLine(k.id, 'kit', n)} label={`${k.name}, canastas`} disabled={pending} />
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
         <section aria-labelledby="sm-productos">
           <h2 id="sm-productos" className="font-serif text-[28px] text-[#2f4a17]">Elige tus snacks</h2>
           <p className="mt-1 text-[15px] text-[#5b5140]">Indica cuántas bolsas de 4 oz (113 g) o cuántas libras quieres de cada uno.</p>
@@ -210,7 +245,7 @@ export function SemillaOrder({
           <ul className="mt-4 grid gap-1.5 text-[15px] text-[#3d3424]">
             {t.lines.map((l) => (
               <li key={key(l.product.id, l.size)} className="flex justify-between gap-3">
-                <span>{l.quantity} × {l.product.name} <span className="text-[#7d7058]">({l.size === 'oz4' ? '4 oz' : l.quantity === 1 ? 'libra' : 'libras'})</span></span>
+                <span>{l.quantity} × {l.product.name} {l.size !== 'kit' && <span className="text-[#7d7058]">({l.size === 'oz4' ? '4 oz' : l.quantity === 1 ? 'libra' : 'libras'})</span>}</span>
                 <span className="tabular-nums">{formatGTQ(l.lineCents / 100)}</span>
               </li>
             ))}
@@ -228,10 +263,10 @@ export function SemillaOrder({
         {minCents > 0 && (
           <div className="mt-4">
             <div className="h-2 overflow-hidden rounded-full bg-[#efe7d3]" aria-hidden="true">
-              <div className="h-full rounded-full bg-[#6aa52a] transition-[width]" style={{ width: `${Math.min(100, (t.subtotalCents / minCents) * 100)}%` }} />
+              <div className="h-full rounded-full bg-[#6aa52a] transition-[width]" style={{ width: `${missing === 0 ? 100 : Math.min(100, (t.subtotalCents / minCents) * 100)}%` }} />
             </div>
             <p className="mt-2 text-[14px] text-[#5b5140]">
-              {missing > 0 ? <>Pedido mínimo {formatGTQ(minOrder)}. Te faltan <strong>{formatGTQ(missing / 100)}</strong>.</> : 'Tu pedido ya cumple el mínimo.'}
+              {missing > 0 ? <>Pedido mínimo {formatGTQ(minOrder)} (o una canasta). Te faltan <strong>{formatGTQ(missing / 100)}</strong>.</> : hasKit ? 'Tu pedido incluye una canasta: no necesita mínimo.' : 'Tu pedido ya cumple el mínimo.'}
             </p>
           </div>
         )}
