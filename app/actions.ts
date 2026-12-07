@@ -7,7 +7,7 @@ import { getProductsByIds, getSettings } from '@/lib/data';
 import { orderTotals, unitPrice } from '@/lib/pricing';
 import { METHOD_LABEL, shippingCents } from '@/lib/shipping';
 import { transferDiscountCents, transferEnabled } from '@/lib/payments';
-import { parseSemillaProducts, semillaTotals, SIZE_LABEL } from '@/lib/semilla';
+import { meetsMinimum, parseSemillaKits, parseSemillaProducts, semillaCatalog, semillaTotals, SIZE_LABEL } from '@/lib/semilla';
 import { clientIp, rateLimit } from '@/lib/rate-limit';
 import { createCheckout, recurrenteConfigured } from '@/lib/recurrente';
 import { siteUrl } from '@/lib/site';
@@ -242,7 +242,7 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutResul
 const semillaSchema = z
   .object({
     items: z
-      .array(z.object({ productId: z.string().min(1).max(80), size: z.enum(['oz4', 'lb']), quantity: z.number().int().min(1).max(200) }))
+      .array(z.object({ productId: z.string().min(1).max(80), size: z.enum(['oz4', 'lb', 'kit']), quantity: z.number().int().min(1).max(200) }))
       .min(1, 'Elige al menos un producto.')
       .max(60),
     delivery: z.enum(['recoger', 'forza', 'cargo']),
@@ -284,11 +284,11 @@ export async function startSemillaOrder(input: SemillaInput): Promise<CheckoutRe
   if (byCard && !recurrenteConfigured()) return { ok: false, message: 'El pago con tarjeta no está disponible. Elige transferencia.' };
   if (!byCard && !transferEnabled(settings.payments)) return { ok: false, message: 'El pago por transferencia no está disponible. Elige tarjeta.' };
 
-  const products = parseSemillaProducts(cfg.products);
+  const products = semillaCatalog(parseSemillaProducts(cfg.products), cfg.kitsEnabled === 'no' ? [] : parseSemillaKits(cfg.kits));
   const base = semillaTotals(products, items, cfg.cardSurcharge);
   if (base.lines.length !== items.length) return { ok: false, message: 'Algunos productos cambiaron. Recarga la página e intenta de nuevo.' };
   const minCents = Math.round(cfg.minOrder * 100);
-  if (base.subtotalCents < minCents) return { ok: false, message: `El pedido mínimo es de Q${cfg.minOrder.toFixed(2)} en productos.` };
+  if (!meetsMinimum(items, base.subtotalCents, minCents)) return { ok: false, message: `El pedido mínimo es de Q${cfg.minOrder.toFixed(2)} en productos (o una canasta).` };
 
   const shipC = shippingCents(delivery, customer.department, base.subtotalCents, settings.shipping);
   if (shipC === null) return { ok: false, message: 'Esa opción de entrega no está disponible. Elige otra.' };
@@ -327,7 +327,7 @@ export async function startSemillaOrder(input: SemillaInput): Promise<CheckoutRe
     totals.lines.map((l) => ({
       order_id: order.id,
       product_id: null,
-      product_name: `Semilla Mía – ${l.product.name} (${SIZE_LABEL[l.size]})`,
+      product_name: l.size === 'kit' ? `Semilla Mía – ${l.product.name}` : `Semilla Mía – ${l.product.name} (${SIZE_LABEL[l.size]})`,
       provider_url: null,
       provider_price: 0,
       unit_price: l.unitCents / 100,
@@ -346,7 +346,7 @@ export async function startSemillaOrder(input: SemillaInput): Promise<CheckoutRe
   const site = await siteUrl();
   try {
     const checkoutItems: { name: string; amount_in_cents: number; quantity: number }[] = totals.lines.map((l) => ({
-      name: `${l.product.name} (${SIZE_LABEL[l.size]})`.slice(0, 120),
+      name: (l.size === 'kit' ? l.product.name : `${l.product.name} (${SIZE_LABEL[l.size]})`).slice(0, 120),
       amount_in_cents: l.unitCents,
       quantity: l.quantity,
     }));
