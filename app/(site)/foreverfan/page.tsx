@@ -132,8 +132,9 @@ export default async function ForeverFanPage() {
           width={1672}
           height={941}
           priority
-          sizes="100vw"
-          className="h-auto w-full"
+          quality={92}
+          sizes="(min-width: 1672px) 1672px, 100vw"
+          className="mx-auto h-auto w-full max-w-[1672px]"
         />
         <div className="contenedor -mt-2 pb-6 pt-8 text-center sm:pt-10">
           <p className="font-serif text-[clamp(28px,4.4vw,48px)] leading-tight text-ciruela-800">{s.tagline}</p>
