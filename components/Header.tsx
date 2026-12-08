@@ -16,6 +16,7 @@ const NAV = [
   { href: '/galeria', label: 'Galería' },
   { href: '/colaboraciones', label: 'Colaboraciones' },
   { href: '/tienda', label: 'Tienda' },
+  { href: '/foreverfan', label: 'Forever Fan' },
   { href: '/contacto', label: 'Contacto' },
 ];
 
