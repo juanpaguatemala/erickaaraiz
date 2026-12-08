@@ -39,5 +39,15 @@
 .entrada-2 { animation: aparecer 0.9s 0.15s cubic-bezier(.2,.7,.2,1) both; }
 .entrada-3 { animation: aparecer 0.9s 0.3s cubic-bezier(.2,.7,.2,1) both; }
 
-  /* Proteccion basica de fotos en el sitio publico (ver components/ImageGuard.tsx) */
-  .proteger-imagenes img { -webkit-user-drag: none; -webkit-touch-callout: none; user-select: none; }
+/* Forever Fan: destellos delicados del bloque del gran premio */
+.ff-sparkles {
+  background-image:
+    radial-gradient(circle at 12% 22%, rgba(255,255,255,.95) 0 2px, transparent 3px),
+    radial-gradient(circle at 78% 18%, rgba(255,255,255,.9) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 64% 72%, rgba(255,255,255,.9) 0 2px, transparent 3px),
+    radial-gradient(circle at 30% 80%, rgba(255,255,255,.8) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 90% 55%, rgba(255,255,255,.85) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 48% 10%, rgba(255,255,255,.8) 0 1.5px, transparent 2.5px);
+  animation: ff-brillo 4.5s ease-in-out infinite alternate;
+}
+@keyframes ff-brillo { from { opacity: .45; } to { opacity: 1; } }
