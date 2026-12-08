@@ -38,3 +38,6 @@
 .entrada { animation: aparecer 0.9s cubic-bezier(.2,.7,.2,1) both; }
 .entrada-2 { animation: aparecer 0.9s 0.15s cubic-bezier(.2,.7,.2,1) both; }
 .entrada-3 { animation: aparecer 0.9s 0.3s cubic-bezier(.2,.7,.2,1) both; }
+
+  /* Proteccion basica de fotos en el sitio publico (ver components/ImageGuard.tsx) */
+  .proteger-imagenes img { -webkit-user-drag: none; -webkit-touch-callout: none; user-select: none; }
