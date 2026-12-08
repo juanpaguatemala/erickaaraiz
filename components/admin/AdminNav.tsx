@@ -11,6 +11,7 @@ const ITEMS = [
   { href: '/admin/pedidos', label: 'Pedidos' },
   { href: '/admin/cobros', label: 'POS Cobros' },
   { href: '/admin/listas', label: 'Listas de deseos' },
+  { href: '/admin/foreverfan', label: 'Forever Fan' },
   { href: '/admin/mensajes', label: 'Mensajes' },
 ];
 
