@@ -1,8 +1,9 @@
 import type { MetadataRoute } from 'next';
+import { SITE_ORIGIN } from '@/lib/site-origin';
 import { publicClient } from '@/lib/supabase/public';
 import { KIND_PATH, type FFKind } from '@/lib/foreverfan';
 
-const BASE = (process.env.NEXT_PUBLIC_SITE_URL && !process.env.NEXT_PUBLIC_SITE_URL.includes('localhost') ? process.env.NEXT_PUBLIC_SITE_URL : 'https://soyericka.com').replace(/\/$/, '');
+const BASE = SITE_ORIGIN;
 
 export const revalidate = 3600;
 

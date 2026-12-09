@@ -6,9 +6,10 @@ import '@fontsource-variable/playfair-display/wght-italic.css';
 import '@fontsource/great-vibes';
 import '@fontsource-variable/jost';
 import './globals.css';
+import { SITE_ORIGIN } from '@/lib/site-origin';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+  metadataBase: new URL(SITE_ORIGIN),
   title: { default: 'Ericka — Belleza, hogar y estilo de vida', template: '%s | Ericka' },
   description: 'Belleza, hogar y estilo de vida. Compartiendo momentos reales.',
   openGraph: { locale: 'es_GT', type: 'website' },
