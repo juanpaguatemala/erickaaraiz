@@ -139,6 +139,7 @@ export async function saveFFSettings(fd: FormData) {
     ...((cur?.value as Record<string, unknown>) ?? {}),
     enabled: fd.get('enabled') === 'on' ? 'si' : 'no',
     heroImage: str(fd, 'heroImage', 500) || '/foreverfan/portada.webp',
+    heroImageMobile: str(fd, 'heroImageMobile', 500),
     tagline: str(fd, 'tagline', 200),
     intro: str(fd, 'intro', 400),
     eventDate: str(fd, 'eventDate', 10),
