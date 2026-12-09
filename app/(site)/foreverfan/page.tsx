@@ -7,6 +7,8 @@ import { Countdown } from '@/components/foreverfan/Countdown';
 import { MemoryForm } from '@/components/foreverfan/MemoryForm';
 import { AlertList, ComingSoon, CuriosityCarousel, MemoryGallery, MexicoBlock, PostCards, PrizeTeaser, SectionHead } from '@/components/foreverfan/Sections';
 import { Wave } from '@/components/Decor';
+import { ProductCard } from '@/components/ProductCard';
+import { getProductsByIds, getSettings } from '@/lib/data';
 import { FF_DISCLAIMER, sectionOrder, zonedToISO, type FFSectionId } from '@/lib/foreverfan';
 import { getApprovedMemories, getFFPosts, getFFSettings } from '@/lib/foreverfan-data';
 
@@ -42,6 +44,10 @@ export default async function ForeverFanPage() {
     order.includes('historias') ? getFFPosts('historia', 6) : [],
     order.includes('recuerdos') ? getApprovedMemories(18) : [],
   ]);
+  const essentialIds = s.essentials.split(',').filter(Boolean);
+  const [essentials, siteSettings] = order.includes('essentials') && essentialIds.length
+    ? await Promise.all([getProductsByIds(essentialIds), getSettings()])
+    : [[], null];
   const targetISO = zonedToISO(s.eventDate, s.eventTime, s.eventTz);
   const dateLabel = new Intl.DateTimeFormat('es-GT', { timeZone: s.eventTz, day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(targetISO));
 
@@ -105,10 +111,20 @@ export default async function ForeverFanPage() {
     essentials: (
       <section aria-labelledby="ff-essentials" className="contenedor">
         <SectionHead id="ff-essentials" name="Fan Essentials" script="prepárate para la experiencia" />
-        <div className="text-center">
-          <ComingSoon title="Lo que no puede faltar" text="Maquillaje, accesorios y artículos de viaje seleccionados de Ericka Shop para el concierto." />
-          <Link href="/tienda" className="btn-primario mt-8">Descubre Ericka Shop</Link>
-        </div>
+        {essentials.length && siteSettings ? (
+          <>
+            <p className="mx-auto -mt-4 mb-10 max-w-2xl text-center text-[18px] text-tinta-700">Lo que no puede faltar para el concierto, seleccionado de Ericka Shop.</p>
+            <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
+              {essentials.map((p) => <ProductCard key={p.id} product={p} pricing={siteSettings.commerce} />)}
+            </div>
+            <div className="mt-10 text-center"><Link href="/tienda" className="btn-suave">Ver toda la tienda</Link></div>
+          </>
+        ) : (
+          <div className="text-center">
+            <ComingSoon title="Lo que no puede faltar" text="Maquillaje, accesorios y artículos de viaje seleccionados de Ericka Shop para el concierto." />
+            <Link href="/tienda" className="btn-primario mt-8">Descubre Ericka Shop</Link>
+          </div>
+        )}
       </section>
     ),
     premio: s.prizeMode === 'oculto' ? null : (
