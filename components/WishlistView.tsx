@@ -8,6 +8,7 @@ import { ProductImage } from '@/components/ProductCard';
 import { formatGTQ } from '@/lib/format';
 import { AVAILABILITY_LABEL } from '@/lib/types';
 import { useWishlist } from '@/lib/wishlist';
+import { SITE_ORIGIN } from '@/lib/site-origin';
 
 const LINK_KEY = 'ericka-deseos-enlace-v1';
 
@@ -79,7 +80,7 @@ export function WishlistView() {
   }, [idsKey, ready]);
 
   const outdated = link && link.ids !== idsKey;
-  const url = link && typeof window !== 'undefined' ? `${window.location.origin}/lista/${link.code}` : '';
+  const url = link ? `${SITE_ORIGIN}/lista/${link.code}` : '';
 
   const create = () => {
     setMessage(null);
