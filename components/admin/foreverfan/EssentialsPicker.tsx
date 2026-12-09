@@ -75,7 +75,7 @@ export function EssentialsPicker({ products, initial }: { products: PickerProduc
           <input id="ess-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre o categoría" className="campo pl-9" />
         </div>
         {full && <p className="mt-2 text-[13px] text-rosa-700">Llegaste al máximo de {MAX}. Quita uno para agregar otro.</p>}
-        <ul className="mt-3 grid max-h-[460px] gap-2 overflow-y-auto pr-1">
+        <ul className="mt-3 grid max-h-[460px] gap-2 overflow-y-auto overflow-x-hidden pr-1">
           {results.map((p) => (
             <li key={p.id} className="flex items-center gap-3 rounded-xl bg-white p-2 pr-3 ring-1 ring-beige-100">
               <Thumb src={p.image} />
