@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
+import { getImageProps } from 'next/image';
 import Link from 'next/link';
 import { Beacon } from '@/components/foreverfan/Beacon';
 import { CommunityForm } from '@/components/foreverfan/CommunityForm';
@@ -142,16 +142,7 @@ export default async function ForeverFanPage() {
       <Beacon metric="visita:portal" />
       <header className="relative">
         <h1 className="sr-only">Forever Fan by Soy Ericka — The Experience</h1>
-        <Image
-          src={s.heroImage}
-          alt="Ericka sonriendo con su camiseta de concierto, junto al logotipo Forever Fan by Soy Ericka, The Experience"
-          width={1672}
-          height={941}
-          priority
-          quality={92}
-          sizes="(min-width: 1672px) 1672px, 100vw"
-          className="mx-auto h-auto w-full max-w-[1672px]"
-        />
+        <HeroPicture desktop={s.heroImage} mobile={s.heroImageMobile} />
         <div className="contenedor -mt-2 pb-6 pt-8 text-center sm:pt-10">
           <p className="font-serif text-[clamp(28px,4.4vw,48px)] leading-tight text-ciruela-800">{s.tagline}</p>
           <p className="mx-auto mt-4 max-w-2xl text-[18px] text-tinta-700 sm:text-[20px]">{s.intro}</p>
@@ -174,5 +165,23 @@ export default async function ForeverFanPage() {
         </p>
       </footer>
     </div>
+  );
+}
+
+const HERO_ALT = 'Ericka sonriendo con su camiseta de concierto, junto al logotipo Forever Fan by Soy Ericka, The Experience';
+
+/** Portada completa: en celular usa la versión vertical si existe; en pantallas grandes, la horizontal. */
+function HeroPicture({ desktop, mobile }: { desktop: string; mobile: string }) {
+  const {
+    props: { srcSet: desktopSet, ...img },
+  } = getImageProps({ src: desktop, alt: HERO_ALT, width: 1672, height: 941, quality: 92, preload: true, sizes: '(min-width: 1672px) 1672px, 100vw' });
+  const mobileSet = mobile ? getImageProps({ src: mobile, alt: HERO_ALT, width: 1080, height: 1350, quality: 92, sizes: '100vw' }).props.srcSet : null;
+  return (
+    <picture className="block">
+      {mobileSet && <source media="(max-width: 639px)" srcSet={mobileSet} />}
+      <source media={mobileSet ? '(min-width: 640px)' : 'all'} srcSet={desktopSet} />
+      {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+      <img {...img} className="mx-auto h-auto w-full max-w-[1672px]" />
+    </picture>
   );
 }
