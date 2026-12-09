@@ -134,7 +134,9 @@ export async function saveFFSettings(fd: FormData) {
   const valid = new Set<string>(FF_SECTIONS.map((s) => s.id));
   const order = str(fd, 'order', 500).split(',').map((x) => x.trim()).filter((x) => valid.has(x));
   const hidden = FF_SECTIONS.map((s) => s.id).filter((id) => fd.get(`show_${id}`) !== 'on');
+  const { data: cur } = await db.from('site_settings').select('value').eq('key', 'foreverfan').maybeSingle();
   const value = {
+    ...((cur?.value as Record<string, unknown>) ?? {}),
     enabled: fd.get('enabled') === 'on' ? 'si' : 'no',
     heroImage: str(fd, 'heroImage', 500) || '/foreverfan/portada.webp',
     tagline: str(fd, 'tagline', 200),
@@ -152,4 +154,16 @@ export async function saveFFSettings(fd: FormData) {
   if (error) throw new Error(error.message);
   refresh();
   redirect('/admin/foreverfan/ajustes?ok=1');
+}
+
+/** Fan Essentials: guarda la selección de productos (ids en orden, máx. 12). */
+export async function saveFFEssentials(fd: FormData) {
+  const { db } = await requireAdmin();
+  const ids = [...new Set(str(fd, 'ids', 2000).split(',').map((x) => x.trim()).filter((x) => /^[0-9a-f-]{36}$/i.test(x)))].slice(0, 12);
+  const { data: cur } = await db.from('site_settings').select('value').eq('key', 'foreverfan').maybeSingle();
+  const value = { ...((cur?.value as Record<string, unknown>) ?? {}), essentials: ids.join(',') };
+  const { error } = await db.from('site_settings').upsert({ key: 'foreverfan', value, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
+  refresh();
+  redirect('/admin/foreverfan/essentials?ok=1');
 }
