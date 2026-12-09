@@ -22,7 +22,8 @@ export default async function FFSettingsAdmin({ searchParams }: PageProps<'/admi
         <Card title="Portada">
           <div className="grid gap-5">
             <Checkbox name="enabled" label="Página Forever Fan visible" defaultChecked={s.enabled !== 'no'} />
-            <ImageUpload name="heroImage" label="Imagen de portada" defaultValue={s.heroImage} folder="foreverfan" help="Se muestra completa, sin textos encima." />
+            <ImageUpload name="heroImage" label="Imagen de portada" defaultValue={s.heroImage} folder="foreverfan" help="Horizontal, idealmente 2560 × 1440 px. Se muestra completa, sin textos encima." />
+            <ImageUpload name="heroImageMobile" label="Portada para celular (opcional)" defaultValue={s.heroImageMobile} folder="foreverfan" help="Vertical 1080 × 1350 px o cuadrada 1080 × 1080 px. En celulares se usa esta en lugar de la horizontal, para que el logo se lea grande. Si la dejas vacía, se usa la normal." />
             <TextField name="tagline" label="Frase principal" defaultValue={s.tagline} />
             <TextArea name="intro" label="Texto debajo de la frase" defaultValue={s.intro} rows={2} />
           </div>
