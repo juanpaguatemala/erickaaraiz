@@ -56,6 +56,8 @@ export interface FFSettings {
   /** Secciones apagadas, separado por comas. */
   hidden: string;
   prizeMode: string; // 'expectativa' | 'oculto'
+  /** Fan Essentials: ids de productos de la tienda, en orden, separados por comas. */
+  essentials: string;
 }
 
 export const DEFAULT_FF: FFSettings = {
@@ -71,6 +73,7 @@ export const DEFAULT_FF: FFSettings = {
   order: FF_SECTIONS.map((s) => s.id).join(','),
   hidden: '',
   prizeMode: 'expectativa',
+  essentials: '',
 };
 
 export function normalizeFF(raw: Partial<FFSettings> | null | undefined): FFSettings {
