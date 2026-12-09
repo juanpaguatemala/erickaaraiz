@@ -25,7 +25,7 @@ export function Logo({ brandName, subtitle, light = false }: { brandName: string
     <span className="flex flex-col items-center leading-none">
       <Lotus className={`h-6 w-9 ${light ? 'text-rosa-200' : 'text-rosa-500'}`} />
       <span className={`mt-0.5 font-serif text-[24px] ${light ? 'text-white' : 'text-ciruela-800'}`}>{brandName}</span>
-      {subtitle && <span className={`mt-1 text-[9px] uppercase tracking-[0.18em] ${light ? 'text-rosa-200' : 'text-rosa-600'}`}>{subtitle}</span>}
+      {subtitle && <span className={`mt-1 whitespace-nowrap text-[9px] uppercase tracking-[0.08em] sm:tracking-[0.18em] ${light ? 'text-rosa-200' : 'text-rosa-600'}`}>{subtitle}</span>}
     </span>
   );
 }
