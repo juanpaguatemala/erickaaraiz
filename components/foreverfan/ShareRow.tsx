@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import { Check, Link2, MessageCircle, Share2 } from 'lucide-react';
+import { SITE_ORIGIN } from '@/lib/site-origin';
 
 /** Compartir por WhatsApp, Facebook o copiar el enlace. */
 export function ShareRow({ title, path }: { title: string; path: string }) {
   const [copied, setCopied] = useState(false);
-  const url = () => (typeof window === 'undefined' ? path : `${window.location.origin}${path}`);
+  const url = () => `${SITE_ORIGIN}${path}`;
   const open = (href: string) => window.open(href, '_blank', 'noopener,noreferrer');
   const btn = 'inline-flex items-center gap-2 rounded-full border border-rosa-200 bg-white px-4 py-2 text-[14px] text-ciruela-700 hover:border-rosa-400';
   return (
