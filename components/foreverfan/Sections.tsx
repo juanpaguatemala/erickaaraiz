@@ -10,7 +10,7 @@ export function SectionHead({ name, script, lead, id }: { name: string; script?:
   return (
     <div className="mx-auto mb-10 max-w-2xl text-center">
       <h2 id={id} className="text-[clamp(32px,4.5vw,46px)] leading-tight text-ciruela-800">
-        {name} {script && <span className="manuscrita block text-[1.05em] sm:inline">{script}</span>}
+        {name} {script && <span className="manuscrita mt-1 block text-[1.05em]">{script}</span>}
       </h2>
       {lead && <p className="mt-3 text-[18px] text-tinta-700">{lead}</p>}
     </div>
@@ -159,12 +159,12 @@ export function PrizeTeaser() {
   return (
     <div className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-rosa-200 via-rosa-50 to-champagne-100 px-6 py-16 text-center shadow-tarjeta sm:px-12 sm:py-20">
       <div className="ff-sparkles pointer-events-none absolute inset-0" aria-hidden="true" />
-      <Ticket className="pointer-events-none absolute -left-6 top-10 h-24 w-44 -rotate-12 text-rosa-300/70" />
-      <Ticket className="pointer-events-none absolute -right-8 bottom-12 h-24 w-44 rotate-12 text-ciruela-600/25" />
-      <Gift className="pointer-events-none absolute right-10 top-10 h-14 w-14 text-rosa-400/60" strokeWidth={1.25} aria-hidden="true" />
-      <Music2 className="pointer-events-none absolute bottom-10 left-12 h-12 w-12 text-ciruela-600/30" strokeWidth={1.25} aria-hidden="true" />
+      <Ticket className="pointer-events-none absolute -left-6 top-10 hidden sm:block h-24 w-44 -rotate-12 text-rosa-300/70" />
+      <Ticket className="pointer-events-none absolute -right-8 bottom-12 hidden sm:block h-24 w-44 rotate-12 text-ciruela-600/25" />
+      <Gift className="pointer-events-none absolute right-10 top-10 hidden sm:block h-14 w-14 text-rosa-400/60" strokeWidth={1.25} aria-hidden="true" />
+      <Music2 className="pointer-events-none absolute bottom-10 left-12 hidden sm:block h-12 w-12 text-ciruela-600/30" strokeWidth={1.25} aria-hidden="true" />
       <div className="relative">
-        <p className="text-[15px] font-medium tracking-[0.2em] text-ciruela-700">FOREVER FAN BY SOY ERICKA</p>
+        <p className="text-[13px] font-medium tracking-[0.14em] text-ciruela-700 sm:text-[15px] sm:tracking-[0.2em]">FOREVER FAN BY SOY ERICKA</p>
         <h2 id="ff-premio" className="mt-4 text-[clamp(44px,8vw,84px)] leading-none text-ciruela-800">¡El gran premio!</h2>
         <p className="mt-3 font-script text-[clamp(32px,4.5vw,46px)] text-rosa-500">Los sueños sí se cumplen.</p>
         <p className="mt-6 font-serif text-[clamp(24px,3.2vw,34px)] text-ciruela-700">¡Venimos con boletos para el concierto!</p>
@@ -173,7 +173,7 @@ export function PrizeTeaser() {
           Porque compartimos la misma pasión y sabemos lo que significa soñar durante años con ese momento, estamos preparando una sorpresa muy especial para ti.
         </p>
         <p className="mt-5 font-script text-[32px] text-rosa-500">Con cariño, Ericka ♡</p>
-        <p className="mt-8 text-[clamp(20px,3vw,28px)] font-medium tracking-[0.5em] text-ciruela-800">MUY PRONTO</p>
+        <p className="mt-8 text-[clamp(20px,3vw,28px)] font-medium tracking-[0.3em] text-ciruela-800 sm:tracking-[0.5em]">MUY PRONTO</p>
         <p className="mt-2 text-[16px] text-tinta-700">Mantente pendiente de nuestras redes sociales.</p>
       </div>
     </div>
