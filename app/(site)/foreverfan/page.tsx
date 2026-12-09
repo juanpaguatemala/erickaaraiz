@@ -151,8 +151,8 @@ export default async function ForeverFanPage() {
         <Wave className="block h-10 w-full text-white" />
       </header>
 
-      <div className="grid gap-24 py-16 sm:gap-28">
-        {body.map((id) => <div key={id}>{sections[id]}</div>)}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-24 py-16 sm:gap-28">
+        {body.map((id) => <div key={id} className="min-w-0">{sections[id]}</div>)}
         {order.includes('premio') && sections.premio}
       </div>
 
