@@ -44,6 +44,8 @@ export type FFSectionId = (typeof FF_SECTIONS)[number]['id'];
 export interface FFSettings {
   enabled: string; // 'si' | 'no' (página visible)
   heroImage: string;
+  /** Portada opcional para celular (vertical o cuadrada). Si está vacía se usa la normal. */
+  heroImageMobile: string;
   tagline: string;
   intro: string;
   eventDate: string; // YYYY-MM-DD
@@ -63,6 +65,7 @@ export interface FFSettings {
 export const DEFAULT_FF: FFSettings = {
   enabled: 'si',
   heroImage: '/foreverfan/portada.webp',
+  heroImageMobile: '',
   tagline: 'Hay pasiones que nunca pasan de moda.',
   intro: 'Música, nostalgia, amistad y sueños por cumplir. Acompáñame a vivir esta aventura.',
   eventDate: '2027-04-17',
