@@ -7,6 +7,7 @@ const ITEMS = [
   { href: '/admin/foreverfan/publicaciones', label: 'Publicaciones' },
   { href: '/admin/foreverfan/recuerdos', label: 'Recuerdos' },
   { href: '/admin/foreverfan/comunidad', label: 'Comunidad' },
+  { href: '/admin/foreverfan/essentials', label: 'Fan Essentials' },
   { href: '/admin/foreverfan/ajustes', label: 'Ajustes y secciones' },
 ];
 
