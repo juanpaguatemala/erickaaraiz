@@ -8,7 +8,7 @@ const BASE = SITE_ORIGIN;
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const fixed = ['', '/sobre-mi', '/galeria', '/colaboraciones', '/tienda', '/semilla-mia', '/contacto', '/foreverfan', '/politicas/garantia', '/politicas/envios'].map((p) => ({
+  const fixed = ['', '/sobre-mi', '/galeria', '/colaboraciones', '/tienda', '/semilla-mia', '/preloved', '/contacto', '/foreverfan', '/politicas/garantia', '/politicas/envios'].map((p) => ({
     url: `${BASE}${p}`,
     changeFrequency: 'weekly' as const,
     priority: p === '' ? 1 : 0.7,
