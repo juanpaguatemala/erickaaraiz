@@ -18,6 +18,7 @@ export function Footer({ settings }: { settings: SiteSettings }) {
             <li><Link className="hover:text-white" href="/galeria">Galería</Link></li>
             <li><Link className="hover:text-white" href="/colaboraciones">Colaboraciones</Link></li>
             <li><Link className="hover:text-white" href="/tienda">Tienda</Link></li>
+            <li><Link className="hover:text-white" href="/preloved">Pre-Loved</Link></li>
             <li><Link className="hover:text-white" href="/contacto">Contacto</Link></li>
             <li><Link className="text-rosa-200/80 hover:text-white" href="/admin" rel="nofollow">Panel</Link></li>
           </ul>
