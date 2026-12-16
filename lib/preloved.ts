@@ -15,3 +15,19 @@ const norm = (s: string | null | undefined) => (s ?? '').normalize('NFD').replac
 
 /** Reconoce la categoría aunque se llame «Preloved», «Pre-Loved» o «pre-loved». */
 export const isPreloved = (slug?: string | null, name?: string | null) => norm(slug) === 'preloved' || norm(name) === 'preloved';
+
+/** Talla escrita en el nombre: «Vestido Zara · Talla M» → «M». */
+export function prelovedSize(name: string): string | null {
+  const m = name.match(/talla\s+([^·—|,]+?)\s*$/i);
+  return m ? m[1].trim() : null;
+}
+
+/** Tipo de prenda según la primera palabra del nombre. */
+export function prelovedType(name: string): string {
+  const w = name.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
+  if (w.startsWith('vestido')) return 'Vestidos';
+  if (w.startsWith('blusa') || w.startsWith('camisa') || w.startsWith('top')) return 'Blusas';
+  if (w.startsWith('chaqueta') || w.startsWith('chaleco') || w.startsWith('saco') || w.startsWith('abrigo') || w.startsWith('sueter') || w.startsWith('suéter')) return 'Chaquetas y chalecos';
+  if (w.startsWith('pantal') || w.startsWith('falda') || w.startsWith('short')) return 'Pantalones y faldas';
+  return 'Otros';
+}

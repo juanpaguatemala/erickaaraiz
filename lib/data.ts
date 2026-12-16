@@ -2,6 +2,7 @@ import 'server-only';
 import { publicClient } from './supabase/public';
 import { mergeSettings, type SiteSettings } from './settings';
 import type { Category, CollabService, GalleryPhoto, PortfolioItem, Product } from './types';
+import { isPreloved } from './preloved';
 
 /* Todas las lecturas devuelven valores vacíos si Supabase aún no está configurado,
    para que el sitio se pueda compilar y previsualizar sin base de datos. */
@@ -94,4 +95,22 @@ export async function getCollaborations(): Promise<{ services: CollabService[]; 
     db.from('portfolio_items').select('*').eq('published', true).order('sort_order'),
   ]);
   return { services: s.data ?? [], portfolio: p.data ?? [] };
+}
+
+/** Prendas de la categoría Pre-Loved: disponibles primero, luego las vendidas; las más nuevas arriba. */
+export async function getPrelovedProducts(): Promise<Product[]> {
+  const db = publicClient();
+  if (!db) return [];
+  const { data: cats } = await db.from('product_categories').select('id, slug, name');
+  const ids = (cats ?? []).filter((c) => isPreloved(c.slug, c.name)).map((c) => c.id);
+  if (!ids.length) return [];
+  const { data } = await db
+    .from('products')
+    .select(PRODUCT_SELECT)
+    .eq('active', true)
+    .in('category_id', ids)
+    .order('created_at', { ascending: false })
+    .limit(200);
+  const list = ((data ?? []) as unknown as ProductRow[]).map(mapProduct);
+  return [...list.filter((p) => p.availability !== 'agotado'), ...list.filter((p) => p.availability === 'agotado')];
 }
