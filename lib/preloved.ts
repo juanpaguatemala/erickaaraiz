@@ -27,7 +27,7 @@ export function prelovedType(name: string): string {
   const w = name.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
   if (w.startsWith('vestido')) return 'Vestidos';
   if (w.startsWith('blusa') || w.startsWith('camisa') || w.startsWith('top')) return 'Blusas';
-  if (w.startsWith('chaqueta') || w.startsWith('chaleco') || w.startsWith('saco') || w.startsWith('abrigo') || w.startsWith('sueter') || w.startsWith('suéter')) return 'Chaquetas y chalecos';
+  if (w.startsWith('chaqueta') || w.startsWith('chaleco') || w.startsWith('blazer') || w.startsWith('saco') || w.startsWith('abrigo') || w.startsWith('sueter') || w.startsWith('suéter')) return 'Chaquetas y chalecos';
   if (w.startsWith('pantal') || w.startsWith('falda') || w.startsWith('short')) return 'Pantalones y faldas';
   return 'Otros';
 }
